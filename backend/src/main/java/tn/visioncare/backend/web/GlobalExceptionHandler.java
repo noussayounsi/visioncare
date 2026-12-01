@@ -7,6 +7,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import tn.visioncare.backend.web.brand.BrandNotFoundException;
 import tn.visioncare.backend.web.brand.DuplicateBrandNameException;
+import tn.visioncare.backend.web.glasses.DuplicateGlassesReferenceException;
+import tn.visioncare.backend.web.glasses.GlassesNotFoundException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -19,8 +21,18 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiError.of(exception.getMessage()));
     }
 
+    @ExceptionHandler(GlassesNotFoundException.class)
+    public ResponseEntity<ApiError> handleNotFound(GlassesNotFoundException exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiError.of(exception.getMessage()));
+    }
+
     @ExceptionHandler(DuplicateBrandNameException.class)
     public ResponseEntity<ApiError> handleConflict(DuplicateBrandNameException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiError.of(exception.getMessage()));
+    }
+
+    @ExceptionHandler(DuplicateGlassesReferenceException.class)
+    public ResponseEntity<ApiError> handleConflict(DuplicateGlassesReferenceException exception) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiError.of(exception.getMessage()));
     }
 
