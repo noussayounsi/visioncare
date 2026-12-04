@@ -1,0 +1,22 @@
+# Checklist de conformité au cours
+
+- [ ] Composants réutilisables avec `@Input()` / `@Output()`.
+- [ ] `@if` et `@for`.
+- [ ] Pipe personnalisé utilisé dans l'interface.
+- [ ] Services Angular et injection de dépendances.
+- [ ] Routing avec paramètres (`/catalog/:id`, par exemple).
+- [ ] Reactive Forms + validateur personnalisé.
+- [ ] HttpClient avec CRUD complet sur au moins deux entités.
+- [ ] Services d'état avec Signals.
+- [ ] Tests unitaires d'au moins un service et un composant.
+- [ ] API REST avec au moins deux entités CRUD.
+- [ ] Swagger/OpenAPI et capture d'écran dans README.
+- [ ] Dockerfile frontend multi-stage Node/Nginx.
+- [ ] Dockerfile backend.
+- [ ] `docker-compose.yml` frontend/backend/DB.
+- [ ] `.dockerignore` et `.env.example`.
+- [ ] Vérification réelle de `docker compose up --build`.
+- [ ] GitHub : branches par fonctionnalité, commits réguliers et PR.
+- [ ] GitHub Projects : Backlog, À faire, En cours, En revue, Terminé.
+- [ ] README avec architecture, installation, lancement et preuve Swagger.
+- [ ] Rapport PDF et présentation/démonstration préparés.

@@ -1,14 +1,27 @@
-<section class="hero" aria-labelledby="hero-title">
-  <div class="hero-copy">
-    <p class="eyebrow">Une nouvelle façon de regarder</p>
-    <h1 id="hero-title">Trouvez votre<br /><em>point de clarté.</em></h1>
-    <p class="intro">VisionCare vous accompagne pour comprendre votre confort visuel et choisir des lunettes qui vous ressemblent.</p>
-    <div class="hero-actions"><a class="cta" routerLink="/catalogue">Explorer le catalogue <span aria-hidden="true">→</span></a><a class="text-link" href="#focus-lab">Essayer la mise au point</a></div>
-  </div>
-  <div id="focus-lab" class="focus-lab" [style.--focus-level]="focusLevel()" (pointermove)="updateFocusFromPointer($event)">
-    <div class="lab-header"><span>FOCUS LAB</span><span class="status-dot" aria-hidden="true"></span><span>{{ focusLabel() }}</span></div>
-    <div class="focus-window" [class.is-focused]="focusLevel() >= 70"><span class="window-corner top-left" aria-hidden="true"></span><span class="window-corner top-right" aria-hidden="true"></span><p class="window-kicker">Votre confort visuel</p><p class="focus-word">Mieux comprendre<br /><strong>pour mieux choisir.</strong></p><p class="window-caption">Déplacez le curseur sur le panneau<br />ou utilisez la commande ci-dessous.</p><span class="window-corner bottom-left" aria-hidden="true"></span><span class="window-corner bottom-right" aria-hidden="true"></span></div>
-    <div class="focus-control"><label for="focus-range">Netteté <output>{{ focusLevel() }}%</output></label><input id="focus-range" type="range" min="0" max="100" [value]="focusLevel()" (input)="updateFocusFromKeyboard($event)" aria-describedby="focus-help" /><p id="focus-help">Une métaphore interactive, sans valeur médicale.</p></div>
+<section class="hero">
+  <div class="wrap grid">
+    <div class="enter">
+      <p class="eyebrow">Le confort visuel, autrement</p>
+      <h1>Votre regard mérite <em>la bonne attention.</em></h1>
+      <p class="lead">VisionCare vous aide à mieux comprendre votre confort visuel et à découvrir des lunettes adaptées à votre style, votre usage et votre budget.</p>
+      <div class="cta"><a class="btn" routerLink="/catalogue">Explorer le catalogue <span aria-hidden="true">→</span></a><a class="btn ghost" routerLink="/tests">Faire un test visuel</a></div>
+    </div>
+    <div class="scene rise" role="group" aria-label="Illustration interactive de mise au point" (pointermove)="updateFocusFromPointer($event)">
+      <div class="chart" aria-hidden="true" [style.filter]="'blur(' + (2.2 - focusLevel() * 0.021) + 'px)'">
+        @for (line of chart; track $index) { <div class="crow" [style.fontSize.rem]="1.6 - $index * .15">{{ line.join('   ') }}</div> }
+      </div>
+      <svg class="gl" viewBox="0 0 240 100" aria-hidden="true" [style.left.%]="40 + focusLevel() * .2" [style.top.%]="focusLevel() * .2 + 28" >
+        <g fill="rgba(255,255,255,.05)" stroke="#17403B" stroke-width="6" stroke-linejoin="round"><ellipse cx="62" cy="50" rx="46" ry="40"/><ellipse cx="178" cy="50" rx="46" ry="40"/><path d="M108 40 Q120 32 132 40" fill="none"/><path d="M17 40 L2 33 M223 40 L238 33" fill="none"/></g>
+      </svg>
+      <div class="scene-ui"><p class="hint">Déplacez le curseur pour ajuster la mise au point.</p><label class="sr" for="focus-slider">Niveau de netteté</label><input id="focus-slider" type="range" min="0" max="100" [value]="focusLevel()" (input)="updateFocusFromKeyboard($event)"></div>
+    </div>
   </div>
 </section>
-<section class="highlights" aria-label="Ce que propose VisionCare"><div><span class="number">01</span><h2>Comprendre</h2><p>Des informations simples pour prendre soin de votre confort visuel.</p></div><div><span class="number">02</span><h2>Découvrir</h2><p>Un catalogue de lunettes de vue et de soleil en TND.</p></div><div><span class="number">03</span><h2>Choisir</h2><p>Des critères expliqués pour comparer sereinement.</p></div></section>
+<section class="wrap page" style="padding-top:8px">
+  <div class="features">
+    <a class="card" routerLink="/oeil-3d"><div class="ico">◉</div><h3>L’œil couche par couche</h3><p class="muted">Explorez les structures de l’œil et le trajet de la lumière.</p></a>
+    <a class="card" routerLink="/tests"><div class="ico">Aa</div><h3>Tests indicatifs</h3><p class="muted">Lecture de lettres et questionnaire de confort visuel.</p></a>
+    <a class="card" routerLink="/catalogue"><div class="ico">⌕</div><h3>Catalogue</h3><p class="muted">Filtrez, découvrez et comparez jusqu’à trois modèles.</p></a>
+    <a class="card" routerLink="/recommandation"><div class="ico">✦</div><h3>Pour vous</h3><p class="muted">Un classement expliqué selon votre budget et vos préférences.</p></a>
+  </div>
+</section>

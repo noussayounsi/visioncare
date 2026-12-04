@@ -1,10 +1,7 @@
+node_modules
+dist
+.angular
+target
 .git
-.github
-.agents
-docs
-frontend/node_modules
-frontend/dist
-frontend/.angular
-backend/target
-*.log
 .env
+coverage

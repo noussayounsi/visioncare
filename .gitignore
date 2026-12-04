@@ -1,27 +1,11 @@
-# Secrets et variables locales
-.env
-.env.*
-!.env.example
-
-# Node / Angular
 node_modules/
 dist/
 .angular/
-.npm/
-
-# Java / Spring Boot
 target/
-*.class
-*.jar
-!.mvn/wrapper/maven-wrapper.jar
-.mvn/wrapper/maven-wrapper.properties
-
-# IDE / OS
-.vscode/
+.env
+.env.*
+!.env.example
+coverage/
 .idea/
-*.iml
+.vscode/
 .DS_Store
-Thumbs.db
-
-# Logs
-*.log

@@ -1,0 +1,197 @@
+[
+ {
+  "id": "g01",
+  "name": "Lumen 01",
+  "brand": "Atelier Nord",
+  "type": "vue",
+  "shape": "ronde",
+  "color": "noir",
+  "material": "acétate",
+  "price_cents": 12900,
+  "styles": [
+   "classique",
+   "minimaliste"
+  ]
+ },
+ {
+  "id": "g02",
+  "name": "Opale",
+  "brand": "Atelier Nord",
+  "type": "vue",
+  "shape": "ovale",
+  "color": "écaille",
+  "material": "acétate",
+  "price_cents": 14900,
+  "styles": [
+   "classique",
+   "moderne"
+  ]
+ },
+ {
+  "id": "g03",
+  "name": "Fjord",
+  "brand": "Norvik",
+  "type": "vue",
+  "shape": "rectangulaire",
+  "color": "bleu",
+  "material": "métal",
+  "price_cents": 9900,
+  "styles": [
+   "moderne",
+   "minimaliste"
+  ]
+ },
+ {
+  "id": "g04",
+  "name": "Cèdre",
+  "brand": "Norvik",
+  "type": "vue",
+  "shape": "carrée",
+  "color": "vert",
+  "material": "bio-acétate",
+  "price_cents": 15900,
+  "styles": [
+   "moderne",
+   "audacieux"
+  ]
+ },
+ {
+  "id": "g05",
+  "name": "Sillage",
+  "brand": "Maré",
+  "type": "vue",
+  "shape": "papillon",
+  "color": "rose",
+  "material": "acétate",
+  "price_cents": 17900,
+  "styles": [
+   "audacieux",
+   "classique"
+  ]
+ },
+ {
+  "id": "g06",
+  "name": "Argent",
+  "brand": "Maré",
+  "type": "vue",
+  "shape": "ronde",
+  "color": "argent",
+  "material": "titane",
+  "price_cents": 24900,
+  "styles": [
+   "minimaliste",
+   "moderne"
+  ]
+ },
+ {
+  "id": "g07",
+  "name": "Horizon",
+  "brand": "Solène",
+  "type": "soleil",
+  "shape": "aviateur",
+  "color": "or",
+  "material": "métal",
+  "price_cents": 13900,
+  "styles": [
+   "classique",
+   "sportif"
+  ]
+ },
+ {
+  "id": "g08",
+  "name": "Dune",
+  "brand": "Solène",
+  "type": "soleil",
+  "shape": "carrée",
+  "color": "écaille",
+  "material": "acétate",
+  "price_cents": 12900,
+  "styles": [
+   "audacieux",
+   "moderne"
+  ]
+ },
+ {
+  "id": "g09",
+  "name": "Tempo",
+  "brand": "Norvik",
+  "type": "soleil",
+  "shape": "rectangulaire",
+  "color": "noir",
+  "material": "bio-acétate",
+  "price_cents": 11900,
+  "styles": [
+   "sportif",
+   "moderne"
+  ]
+ },
+ {
+  "id": "g10",
+  "name": "Brume",
+  "brand": "Atelier Nord",
+  "type": "soleil",
+  "shape": "ronde",
+  "color": "bleu",
+  "material": "métal",
+  "price_cents": 10900,
+  "styles": [
+   "minimaliste",
+   "classique"
+  ]
+ },
+ {
+  "id": "g11",
+  "name": "Corail",
+  "brand": "Maré",
+  "type": "soleil",
+  "shape": "papillon",
+  "color": "rouge",
+  "material": "acétate",
+  "price_cents": 15900,
+  "styles": [
+   "audacieux"
+  ]
+ },
+ {
+  "id": "g12",
+  "name": "Ardoise",
+  "brand": "Solène",
+  "type": "vue",
+  "shape": "ovale",
+  "color": "gris",
+  "material": "titane",
+  "price_cents": 27900,
+  "styles": [
+   "minimaliste",
+   "classique"
+  ]
+ },
+ {
+  "id": "g13",
+  "name": "Mistral",
+  "brand": "Norvik",
+  "type": "vue",
+  "shape": "aviateur",
+  "color": "argent",
+  "material": "métal",
+  "price_cents": 8900,
+  "styles": [
+   "sportif",
+   "classique"
+  ]
+ },
+ {
+  "id": "g14",
+  "name": "Baie",
+  "brand": "Atelier Nord",
+  "type": "soleil",
+  "shape": "ovale",
+  "color": "vert",
+  "material": "bio-acétate",
+  "price_cents": 13900,
+  "styles": [
+   "moderne",
+   "minimaliste"
+  ]
+ }
+]

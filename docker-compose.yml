@@ -30,6 +30,11 @@ services:
       DB_NAME: ${POSTGRES_DB:-visioncare}
       DB_USER: ${POSTGRES_USER:-visioncare_user}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-change_me_local_only}
+      VISIONCARE_ADMIN_EMAIL: ${VISIONCARE_ADMIN_EMAIL:-admin@visioncare.tn}
+      VISIONCARE_ADMIN_PASSWORD: ${VISIONCARE_ADMIN_PASSWORD:-ChangeMe_Admin_2026!}
+      VISIONCARE_AI_PROVIDER: ${VISIONCARE_AI_PROVIDER:-local}
+      VISIONCARE_AI_API_KEY: ${VISIONCARE_AI_API_KEY:-}
+      VISIONCARE_AI_MODEL: ${VISIONCARE_AI_MODEL:-gpt-4o-mini}
     ports:
       - "${BACKEND_PORT:-8081}:8080"
     depends_on:
