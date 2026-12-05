@@ -1,25 +1,47 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, EventEmitter, Input, Output, computed, signal } from '@angular/core';
 import { Glasses } from '../../../core/models/glasses.model';
 import { TndPipe } from '../../pipes/tnd.pipe';
+import { LabelPipe } from '../../pipes/label.pipe';
+import { TrustedHtmlPipe } from '../../pipes/trusted-html.pipe';
+import { COLORS, frameSvg, uniq } from '../../visual';
 
+/**
+ * Product card of the reference model (.gcard).
+ * @Input() receives the frame and comparator state; @Output() tells the parent page what the user did.
+ * Extra content (score, reasons) is projected with <ng-content>.
+ */
 @Component({
- selector:'app-glass-card',standalone:true,imports:[RouterLink,TndPipe],
- template:`
- <article class="gcard">
-  <a class="pic" [routerLink]="['/catalogue',glass.id]" (click)="selected.emit(glass)" [attr.aria-label]="'Voir '+glass.name">
-   <svg viewBox="0 0 240 100" aria-hidden="true"><g fill="rgba(255,255,255,.35)" [attr.stroke]="glass.color==='noir'?'#202020':'#6b5540'" stroke-width="5"><ellipse cx="62" cy="50" rx="40" ry="31"/><ellipse cx="178" cy="50" rx="40" ry="31"/><path d="M102 48 Q120 38 138 48" fill="none"/></g></svg>
-  </a>
-  <div class="body"><span class="brandline">{{glass.brandName}}</span><h3>{{glass.name}}</h3><span class="tag">{{glass.type==='SUNGLASSES'?'Solaire':'Vue'}}</span><strong class="price">{{glass.priceTnd|tnd}}</strong>
-   <div class="row"><a class="btn soft sm" [routerLink]="['/catalogue',glass.id]" (click)="selected.emit(glass)">Détails</a><label class="cmp"><input type="checkbox" [checked]="compared" [disabled]="compareDisabled&&!compared" (change)="compareChange.emit(glass.id)"> Comparer</label></div>
-  </div>
- </article>`,
- styleUrl:'./glass-card.component.scss'
+  selector: 'app-glass-card',
+  imports: [TndPipe, LabelPipe, TrustedHtmlPipe],
+  template: `
+  <article class="gcard">
+    <button class="pic" type="button" [attr.aria-label]="'Voir la fiche ' + glass.name" (click)="open.emit(glass.id)" [innerHTML]="svg() | trustedHtml"></button>
+    <div class="body">
+      <span class="brandline">{{ glass.brandName }} · {{ glass.type === 'PRESCRIPTION' ? 'Vue' : 'Soleil' }}</span>
+      <h3 style="font-size:1.3rem;margin:0">{{ glass.name }}</h3>
+      <div><span class="tag">{{ glass.frameShape | label }}</span> <span class="tag">{{ glass.material | label }}</span></div>
+      <ng-content />
+      <div class="sw" role="group" aria-label="Couleurs disponibles">
+        @for (c of swatches(); track c) {
+          <button type="button" [attr.aria-label]="'Couleur ' + (c | label)" [attr.aria-pressed]="c === preview()" [style.background]="colors[c]" (click)="preview.set(c)"></button>
+        }
+      </div>
+      <div class="row"><span class="price">{{ glass.priceTnd | tnd }}</span><label class="cmp"><input type="checkbox" [checked]="compared" (change)="onCompare($event)"> Comparer</label></div>
+    </div>
+  </article>`,
 })
 export class GlassCardComponent {
- @Input({required:true}) glass!:Glasses;
- @Input() compared=false;
- @Input() compareDisabled=false;
- @Output() readonly selected=new EventEmitter<Glasses>();
- @Output() readonly compareChange=new EventEmitter<number>();
+  private readonly g = signal<Glasses | null>(null);
+  @Input({ required: true }) set glass(v: Glasses) { this.g.set(v); this.preview.set(v.color ?? ''); }
+  get glass(): Glasses { return this.g()!; }
+  @Input() compared = false;
+  @Output() readonly open = new EventEmitter<number>();
+  /** Emits the wanted state; the parent answers false when the comparator is full. */
+  @Output() readonly compareChange = new EventEmitter<{ id: number; checked: boolean; input: HTMLInputElement }>();
+
+  readonly colors = COLORS;
+  readonly preview = signal('');
+  readonly swatches = computed(() => uniq([this.g()?.color, 'noir', 'ecaille', 'bleu', 'vert']).slice(0, 4));
+  readonly svg = computed(() => frameSvg({ ...this.g()!, color: this.preview() }));
+  onCompare(e: Event): void { const input = e.target as HTMLInputElement; this.compareChange.emit({ id: this.glass.id, checked: input.checked, input }); }
 }

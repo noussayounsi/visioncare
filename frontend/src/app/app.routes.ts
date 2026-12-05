@@ -3,19 +3,24 @@ import { HomeComponent } from './features/home/home.component';
 import { CatalogComponent } from './features/catalog/catalog.component';
 import { GlassDetailComponent } from './features/catalog/glass-detail.component';
 import { RecommendationComponent } from './features/recommendation/recommendation.component';
+import { DashboardComponent } from './features/dashboard/dashboard.component';
+import { Eye3DComponent } from './features/eye3d/eye3d.component';
+import { TestsComponent } from './features/tests/tests.component';
+import { LoginComponent } from './features/login/login.component';
+import { ProfileComponent } from './features/profile/profile.component';
+import { AdminComponent } from './features/admin/admin.component';
 import { authGuard, adminGuard } from './core/guards/auth.guard';
-import { DashboardComponent, Eye3DComponent, TestsComponent, LoginComponent, ProfileComponent, AdminComponent } from './features/other-pages';
 
 export const routes: Routes = [
-  { path: '', component: HomeComponent, title: 'VisionCare — Accueil' },
-  { path: 'tableau-de-bord', canActivate:[authGuard], component: DashboardComponent, title: 'VisionCare — Tableau de bord' },
-  { path: 'oeil-3d', component: Eye3DComponent, title: 'VisionCare — Œil 3D' },
-  { path: 'tests', canActivate:[authGuard], component: TestsComponent, title: 'VisionCare — Tests visuels' },
-  { path: 'catalogue', component: CatalogComponent, title: 'VisionCare — Catalogue' },
-  { path: 'catalogue/:id', component: GlassDetailComponent, title: 'VisionCare — Détail des lunettes' },
-  { path: 'recommandation', canActivate:[authGuard], component: RecommendationComponent, title: 'VisionCare — Pour vous' },
-  { path: 'profil', canActivate:[authGuard], component: ProfileComponent, title: 'VisionCare — Profil' },
-  { path: 'connexion', component: LoginComponent, title: 'VisionCare — Connexion' },
-  { path: 'admin', canActivate:[adminGuard], component: AdminComponent, title: 'VisionCare — Administration' },
+  { path: '', component: HomeComponent, title: 'Accueil · VisionCare' },
+  { path: 'tableau-de-bord', canActivate: [authGuard], component: DashboardComponent, title: 'Tableau de bord · VisionCare' },
+  { path: 'oeil-3d', component: Eye3DComponent, title: 'Œil en 3D · VisionCare' },
+  { path: 'tests', canActivate: [authGuard], component: TestsComponent, title: 'Tests visuels · VisionCare' },
+  { path: 'catalogue', component: CatalogComponent, title: 'Catalogue · VisionCare' },
+  { path: 'catalogue/:id', component: GlassDetailComponent, title: 'Détail des lunettes · VisionCare' },
+  { path: 'recommandation', canActivate: [authGuard], component: RecommendationComponent, title: 'Recommandation · VisionCare' },
+  { path: 'profil', canActivate: [authGuard], component: ProfileComponent, title: 'Profil · VisionCare' },
+  { path: 'connexion', component: LoginComponent, title: 'Connexion · VisionCare' },
+  { path: 'admin', canActivate: [adminGuard], component: AdminComponent, title: 'Administration · VisionCare' },
   { path: '**', redirectTo: '' }
 ];

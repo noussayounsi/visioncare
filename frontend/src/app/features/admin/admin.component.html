@@ -1,0 +1,67 @@
+<ng-template #bars let-rows><div class="bars">@for (r of rows; track r.label) {<div class="bar-row"><span>{{ r.label }}</span><span class="track"><i [style.width.%]="r.pct"></i></span><strong>{{ r.n }}</strong></div>}</div></ng-template>
+<div class="wrap page"><div class="page-head"><p class="eyebrow">Administration</p><h1 style="font-size:2.8rem">Gérer le catalogue.</h1></div>
+  <div class="tabs">@for (t of tabs; track t[0]) {<button class="chip" type="button" [attr.aria-pressed]="tab() === t[0]" (click)="tab.set(t[0])">{{ t[1] }}</button>}</div>
+  @switch (tab()) {
+    @case ('glasses') {
+      <div class="toolbar"><input type="search" placeholder="Filtrer par nom ou marque" style="max-width:320px" aria-label="Filtrer par nom ou marque" [value]="q()" (input)="q.set($any($event.target).value)"><button class="btn" type="button" (click)="openForm()">Ajouter une monture</button></div>
+      @if (list().length) {
+        <div class="table-wrap"><table><thead><tr><th>Nom</th><th>Marque</th><th>Type</th><th>Forme</th><th>Prix</th><th>Stock</th><th><span class="sr">Actions</span></th></tr></thead><tbody>
+          @for (g of list(); track g.id) {<tr><td><strong>{{ g.name }}</strong></td><td>{{ g.brandName }}</td><td>{{ g.type === 'PRESCRIPTION' ? 'vue' : 'soleil' }}</td><td>{{ g.frameShape | label }}</td><td>{{ g.priceTnd | tnd }}</td><td>{{ g.available === false ? 'Rupture' : 'En stock' }}</td>
+            <td><div class="row-actions"><button class="btn ghost sm" type="button" (click)="openForm(g)">Modifier</button><button class="btn ghost sm" type="button" (click)="remove(g)">Supprimer</button></div></td></tr>}
+        </tbody></table></div>
+      } @else { <div class="empty"><p>Aucune monture. Ajoutez-en une pour commencer.</p></div> }
+    }
+    @case ('brands') {
+      <form class="toolbar" (submit)="addBrand($event)"><input type="text" placeholder="Nom de la marque" style="max-width:320px" aria-label="Nom de la nouvelle marque" [value]="brandName()" (input)="brandName.set($any($event.target).value)"><button class="btn" type="submit">Ajouter la marque</button></form>
+      <div class="table-wrap"><table><thead><tr><th>Marque</th><th>Montures</th><th><span class="sr">Actions</span></th></tr></thead><tbody>
+        @for (b of brandRows(); track b.id) {<tr><td><strong>{{ b.name }}</strong></td><td>{{ b.count }}</td><td><div class="row-actions"><button class="btn ghost sm" type="button" (click)="editBrand(b)">Modifier</button><button class="btn ghost sm" type="button" (click)="deleteBrand(b)">Supprimer</button></div></td></tr>}
+      </tbody></table></div>
+    }
+    @case ('stats') {
+      <div class="stats">
+        <div class="stat"><div class="n">{{ visible().length }}</div>montures</div>
+        <div class="stat"><div class="n">{{ brands().length }}</div>marques</div>
+        <div class="stat"><div class="n">{{ medVue() === null ? '—' : (medVue() | tnd) }}</div>prix médian · vue</div>
+        <div class="stat"><div class="n">{{ medSoleil() === null ? '—' : (medSoleil() | tnd) }}</div>prix médian · soleil</div>
+        <div class="stat"><div class="n">{{ stats().testAttempts ?? '—' }}</div>tests (tous les comptes)</div>
+      </div>
+      <div class="two">
+        <section class="card"><h3>Montures par marque</h3><ng-container [ngTemplateOutlet]="bars" [ngTemplateOutletContext]="{ $implicit: byBrand() }" /></section>
+        <section class="card"><h3>Montures par forme</h3><ng-container [ngTemplateOutlet]="bars" [ngTemplateOutletContext]="{ $implicit: byShape() }" /></section>
+        <section class="card"><h3>Montures par matière</h3><ng-container [ngTemplateOutlet]="bars" [ngTemplateOutletContext]="{ $implicit: byMaterial() }" /></section>
+        <section class="card"><h3>Acuité indicative (tests de lettres)</h3>
+          @if (acuity(); as rows) {<ng-container [ngTemplateOutlet]="bars" [ngTemplateOutletContext]="{ $implicit: rows }" />}
+          @else {<p class="muted">Statistiques masquées sous 5 tests, pour protéger l’anonymat des personnes.</p>}</section>
+      </div>
+    }
+  }
+</div>
+
+@if (editing(); as e) {
+  <app-modal (closed)="editing.set(null)">
+    <h2 style="font-size:1.8rem">{{ e === 'new' ? 'Ajouter' : 'Modifier' }} une monture</h2>
+    <div class="two"><form [formGroup]="form" (ngSubmit)="saveForm()" novalidate>
+      <div class="field"><label for="n">Nom</label><input id="n" type="text" formControlName="name"><span class="err">{{ submitted() && form.controls.name.invalid ? 'Donnez un nom à la monture.' : '' }}</span></div>
+      <div class="field"><label for="b">Marque</label><select id="b" formControlName="brandId">@for (b of brands(); track b.id) {<option [ngValue]="b.id">{{ b.name }}</option>}</select></div>
+      <div class="field"><label for="t">Type</label><select id="t" formControlName="type"><option value="PRESCRIPTION">vue</option><option value="SUNGLASSES">soleil</option></select></div>
+      <div class="field"><label for="s">Forme</label><select id="s" formControlName="frameShape">@for (x of shapes; track x) {<option [value]="x">{{ x | label }}</option>}</select></div>
+      <div class="field"><label for="c">Couleur</label><select id="c" formControlName="color">@for (x of colors; track x) {<option [value]="x">{{ x | label }}</option>}</select></div>
+      <div class="field"><label for="mt">Matière</label><select id="mt" formControlName="material">@for (x of materials; track x) {<option [value]="x">{{ x | label }}</option>}</select></div>
+      <div class="field"><label for="p">Prix (TND)</label><input id="p" type="number" min="0" step="0.001" formControlName="priceTnd"><span class="err">{{ submitted() && form.controls.priceTnd.invalid ? 'Saisissez un prix supérieur à 0.' : '' }}</span></div>
+      <div class="field"><label class="cmp"><input type="checkbox" formControlName="available"> En stock</label></div>
+      <button class="btn" type="submit">Enregistrer</button></form>
+    <div><p class="label">Aperçu en direct</p><div class="gcard"><div class="pic" style="cursor:default" [innerHTML]="preview().svg | trustedHtml"></div><div class="body"><span class="brandline">{{ preview().brand }}</span><h3 style="margin:0;font-size:1.3rem">{{ preview().name }}</h3><span class="price">{{ preview().price | tnd }}</span></div></div></div></div>
+  </app-modal>
+}
+
+@if (brandEditing()) {
+  <app-modal (closed)="brandEditing.set(null)">
+    <h2 style="font-size:1.8rem">Modifier la marque</h2>
+    <form [formGroup]="brandForm" (ngSubmit)="saveBrand()" novalidate style="max-width:480px">
+      <div class="field"><label for="bnm">Nom</label><input id="bnm" type="text" formControlName="name"><span class="err">{{ brandForm.controls.name.invalid ? 'Saisissez le nom de la marque.' : '' }}</span></div>
+      <div class="field"><label for="bct">Pays</label><input id="bct" type="text" formControlName="country"></div>
+      <div class="field"><label for="bds">Description</label><textarea id="bds" rows="3" formControlName="description"></textarea></div>
+      <button class="btn" type="submit" [disabled]="brandForm.invalid">Enregistrer</button>
+    </form>
+  </app-modal>
+}

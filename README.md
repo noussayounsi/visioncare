@@ -22,19 +22,18 @@ docker compose ps
 Accès :
 - Frontend : http://localhost:4200
 - API : http://localhost:8081/api
-- Swagger UI : http://localhost:8081/swagger-ui.html
+- Swagger UI : http://localhost:8081/swagger
 - OpenAPI JSON : http://localhost:8081/v3/api-docs
 
 Les migrations Flyway créent le schéma, les tests indicatifs, les marques et le catalogue de démonstration. Les migrations s’exécutent automatiquement au premier démarrage et à chaque nouvelle version.
 
 ## Compte administrateur initial
-Le backend crée le compte administrateur au démarrage s’il n’existe pas :
-- E-mail : `admin@visioncare.tn`
-- Mot de passe initial : `ChangeMe_Admin_2026!`
+Le backend crée le compte administrateur au démarrage s’il n’existe pas, avec `VISIONCARE_ADMIN_EMAIL` (par défaut `admin@visioncare.tn`) et `VISIONCARE_ADMIN_PASSWORD`.
+Il n’y a pas de mot de passe par défaut : si `VISIONCARE_ADMIN_PASSWORD` est vide, fait moins de 12 caractères ou reprend un ancien exemple publié, l’application démarre sans compte administrateur et l’indique dans les journaux.
 
 Pour activer le fournisseur IA réel, renseigner `VISIONCARE_AI_API_KEY` dans `.env` ; sans clé, l’assistant utilise sa base de connaissances locale. La clé reste côté backend.
 
-Ces valeurs sont des valeurs de démonstration. Définir `VISIONCARE_ADMIN_EMAIL` et `VISIONCARE_ADMIN_PASSWORD` dans `.env` avant le premier démarrage et changer le mot de passe en environnement réel.
+Définir `VISIONCARE_ADMIN_EMAIL` et `VISIONCARE_ADMIN_PASSWORD` dans `.env` avant le premier démarrage. Le compte existant n’est jamais modifié ensuite. La base PostgreSQL n’est publiée que sur `127.0.0.1` (port 5433).
 
 ## Lancer sans Docker
 Prérequis : Node.js 24.15 ou supérieur (Angular CLI 22), Java 21 et PostgreSQL.
@@ -47,14 +46,38 @@ Le proxy Angular redirige `/api` vers `http://localhost:8080`.
 |---|---|---|
 | GET/POST/PUT/DELETE | `/api/glasses` | CRUD des lunettes |
 | GET/POST/PUT/DELETE | `/api/brands` | CRUD des marques |
+| GET | `/api/eye-parts` | Structures de l’œil (vue éclatée) |
 | POST | `/api/recommendations` | Classement explicable |
 | POST | `/api/auth/register` | Inscription |
 | POST | `/api/auth/login` | Connexion |
 | GET | `/api/auth/me` | Session courante |
 | POST | `/api/auth/logout` | Déconnexion |
 | POST | `/api/tests/attempts` | Enregistrer un résultat indicatif |
-| GET | `/api/tests/history` | Historique utilisateur |
+| GET/DELETE | `/api/tests/history` | Consulter / effacer son historique |
+| PUT | `/api/auth/me` | Modifier son profil |
+| GET | `/api/admin/stats` | Statistiques (ADMIN) |
 | POST | `/api/ai/chat` | Assistant pédagogique |
+
+## Swagger UI
+Chaque endpoint est documenté (description, paramètres, corps de requête, codes de réponse).
+
+![Swagger UI de VisionCare](docs/swagger-ui.png)
+
+
+## Principes Angular couverts
+| Exigence | Où le trouver |
+|---|---|
+| Composants `@Input` / `@Output` | `shared/components/glass-card` (entrées `glass`, `compared` ; sorties `open`, `compareChange`), `shared/components/modal` |
+| `@if` / `@for` | tous les templates (ex. `features/catalog/catalog.component.ts`) |
+| Pipes personnalisés | `shared/pipes/tnd.pipe.ts`, `label.pipe.ts`, `trusted-html.pipe.ts` |
+| Services et injection | `core/services/*` (`GlassesService`, `CompareService`, `TestHistoryService`, `ToastService`, `AuthService`) |
+| Routage avec paramètre | `/catalogue/:id` (`features/catalog/glass-detail.component.ts`) |
+| Formulaires réactifs + validateur personnalisé | `budgetRangeValidator` (recommandation), `positivePrice` (admin), login, profil |
+| HttpClient, CRUD complet | lunettes et marques dans `features/admin` |
+| Signals | état des services et des pages (`signal`, `computed`, `effect`) |
+| Tests unitaires | `glasses.service.spec.ts`, `recommendation.component.spec.ts`, `app.spec.ts`, `error.interceptor.spec.ts` |
+| Bonus : Guards | `core/guards/auth.guard.ts` (connexion, rôle ADMIN) |
+| Bonus : Interceptor | `core/interceptors/error.interceptor.ts` (cookie de session, 401, serveur injoignable) |
 
 ## Santé et limites
 Les tests sont éducatifs et indicatifs : ils ne fournissent ni diagnostic, ni prescription, ni mesure clinique d’acuité. Les recommandations portent sur le style et le budget, pas sur une correction optique. En cas de gêne visuelle, consulter un professionnel de la vue.
@@ -63,4 +86,12 @@ Les tests sont éducatifs et indicatifs : ils ne fournissent ni diagnostic, ni p
 - `frontend/` : application Angular
 - `backend/` : API Spring Boot
 - `docs/` : spécifications, architecture, modèle relationnel et checklist
+- `rapport/` : rapport PDF
+- `presentation/` : support de soutenance
 - `.agents/skills/` : Skills de développement préexistants, conservés sans modification
+
+## Sources externes
+- Polices DM Sans et Sora : Google Fonts (licence SIL Open Font License).
+- Documentation OpenAPI : springdoc-openapi.
+- Méthode de calcul de la taille des lettres (test de lecture) : principe des optotypes de Sloan (5 minutes d’arc à l’acuité 1,0).
+- Maquette visuelle : `docs/reference/VisionCare-modele-HTML.html`.

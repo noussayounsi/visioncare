@@ -1,5 +1,6 @@
 package tn.visioncare.backend.web;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -34,6 +35,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DuplicateGlassesReferenceException.class)
     public ResponseEntity<ApiError> handleConflict(DuplicateGlassesReferenceException exception) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiError.of(exception.getMessage()));
+    }
+
+    /** A database constraint refused the write (brand still used by glasses, email or reference taken concurrently). */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiError> handleIntegrity(DataIntegrityViolationException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiError.of("Opération impossible : cette donnée est liée à d’autres éléments ou existe déjà."));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

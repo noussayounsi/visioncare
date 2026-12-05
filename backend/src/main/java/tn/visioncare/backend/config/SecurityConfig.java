@@ -27,7 +27,7 @@ public class SecurityConfig {
  @Bean SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
   return http.csrf(csrf->csrf.disable()).cors(cors->cors.disable())
    .authorizeHttpRequests(auth->auth
-    .requestMatchers("/api/auth/**","/api/ai/chat","/v3/api-docs/**","/swagger-ui/**","/swagger-ui.html","/actuator/health").permitAll()
+    .requestMatchers("/api/auth/**","/api/ai/chat","/v3/api-docs/**","/swagger-ui/**","/swagger","/swagger-ui.html","/actuator/health","/error").permitAll()
     .requestMatchers(HttpMethod.GET,"/api/glasses/**","/api/brands/**","/api/eye-parts").permitAll()
     .requestMatchers(HttpMethod.POST,"/api/recommendations/**").permitAll()
     .requestMatchers(HttpMethod.GET,"/api/ai/**").authenticated()
@@ -36,6 +36,8 @@ public class SecurityConfig {
     .requestMatchers(HttpMethod.PUT,"/api/glasses/**","/api/brands/**").hasRole("ADMIN")
     .requestMatchers(HttpMethod.DELETE,"/api/glasses/**","/api/brands/**").hasRole("ADMIN")
     .anyRequest().authenticated())
+   // Not logged in (or session expired) -> 401, so the Angular interceptor can send the user to the login page; 403 stays for "wrong role".
+   .exceptionHandling(e->e.authenticationEntryPoint(new org.springframework.security.web.authentication.HttpStatusEntryPoint(org.springframework.http.HttpStatus.UNAUTHORIZED)))
    .addFilterBefore(new SessionPrincipalFilter(),UsernamePasswordAuthenticationFilter.class)
    .build();
  }

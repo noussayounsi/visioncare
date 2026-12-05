@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>VisionCare — Rapport de projet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #102A43; --navy-600: #1B3B5A; --teal: #20B8C5; --teal-700: #0B7A84; --teal-50: #E6F6F8;
+    --ice: #F4F8FB; --ink: #263746; --muted: #526575; --line: #DCE5EC; --mint: #65C7A5; --warn-50: #FFF6EC;
+  }
+  @page { size: A4; margin: 20mm 18mm 22mm; }
+  @page cover { margin: 0; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font: 10.5pt/1.6 "DM Sans", system-ui, sans-serif; color: var(--ink); }
+  h1, h2, h3, h4 { font-family: "Sora", "DM Sans", sans-serif; color: var(--navy); letter-spacing: -.02em; line-height: 1.2; break-after: avoid; }
+  h2 { font-size: 20pt; font-weight: 600; margin: 0 0 6mm; padding-top: 2mm; break-before: page; }
+  h2 .n { color: var(--teal-700); font-weight: 300; margin-right: .35em; }
+  h3 { font-size: 13pt; font-weight: 600; margin: 7mm 0 2.5mm; }
+  h4 { font-size: 11pt; font-weight: 600; margin: 5mm 0 1.5mm; }
+  p { margin: 0 0 3mm; orphans: 3; widows: 3; }
+  ul, ol { margin: 0 0 3mm; padding-left: 5mm; }
+  li { margin-bottom: 1mm; }
+  strong { color: var(--navy); font-weight: 600; }
+  code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 8.8pt; background: var(--ice); border: 1px solid var(--line); border-radius: 3px; padding: 0 3px; color: var(--navy-600); }
+  pre { font-family: "Cascadia Mono", Consolas, monospace; font-size: 8.6pt; line-height: 1.5; background: var(--navy); color: #E6F6F8; border-radius: 6px; padding: 4mm 5mm; margin: 0 0 4mm; white-space: pre-wrap; break-inside: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 4mm; font-size: 9.4pt; break-inside: auto; }
+  th { text-align: left; font-weight: 600; color: var(--navy); background: var(--ice); border-bottom: 1.5px solid var(--navy); padding: 2mm 2.5mm; }
+  td { border-bottom: 1px solid var(--line); padding: 1.8mm 2.5mm; vertical-align: top; }
+  tr { break-inside: avoid; }
+  figure { margin: 2mm 0 5mm; break-inside: avoid; }
+  figure img { width: 100%; display: block; border: 1px solid var(--line); border-radius: 6px; }
+  figcaption { font-size: 8.8pt; color: var(--muted); margin-top: 1.8mm; text-align: center; }
+  .note { border-left: 3px solid var(--teal); background: var(--teal-50); padding: 3mm 4mm; border-radius: 0 6px 6px 0; margin: 0 0 4mm; break-inside: avoid; }
+  .warn { border-left-color: #D98A2B; background: var(--warn-50); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .lead { font-size: 11.5pt; color: var(--muted); }
+  .tag { display: inline-block; font-size: 8pt; font-weight: 600; color: var(--teal-700); background: var(--teal-50); border-radius: 99px; padding: 0 2.2mm; margin-right: 1mm; }
+
+  /* Cover */
+  .cover { page: cover; height: 297mm; position: relative; overflow: hidden; background: var(--navy); color: #fff; padding: 28mm 22mm; display: flex; flex-direction: column; }
+  .cover::before { content: ""; position: absolute; width: 230mm; height: 230mm; right: -95mm; top: 40mm; border-radius: 50%;
+    background: repeating-radial-gradient(circle, transparent 0 13mm, rgba(32,184,197,.28) 13mm 13.4mm); }
+  .cover::after { content: ""; position: absolute; width: 60mm; height: 60mm; right: 20mm; top: 125mm; border-radius: 50%;
+    background: radial-gradient(circle, rgba(32,184,197,.55), rgba(32,184,197,0) 70%); }
+  .cover > * { position: relative; z-index: 1; }
+  .logo { display: flex; align-items: center; gap: 4mm; font: 600 17pt "Sora", sans-serif; }
+  .logo i { width: 13mm; height: 13mm; border-radius: 50%; background: #fff; color: var(--navy); display: grid; place-items: center; font: 700 11pt "Sora"; font-style: normal; }
+  .logo b { color: var(--teal); font-weight: 600; }
+  .cover h1 { color: #fff; font-size: 38pt; font-weight: 600; letter-spacing: -.035em; margin: 62mm 0 5mm; max-width: 140mm; }
+  .cover .sub { font-size: 13pt; color: #C7EDF1; max-width: 125mm; line-height: 1.5; }
+  .cover .kind { color: var(--teal); font: 600 11pt "Sora"; margin-top: 18mm; }
+  .cover dl { margin-top: auto; display: grid; grid-template-columns: 42mm 1fr; row-gap: 2.5mm; font-size: 10.5pt; }
+  .cover dt { color: #9FB3C8; }
+  .cover dd { margin: 0; }
+
+  /* TOC */
+  .toc { break-before: page; }
+  .toc h2 { break-before: avoid; }
+  .toc ol { list-style: none; padding: 0; counter-reset: s; }
+  .toc > ol > li { counter-increment: s; font: 600 11.5pt "Sora"; color: var(--navy); padding: 2.6mm 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 11mm 1fr; }
+  .toc > ol > li::before { content: counter(s, decimal-leading-zero); color: var(--teal-700); font-weight: 300; }
+  .toc li ol { grid-column: 2; margin: 1.5mm 0 0; }
+  .toc li li { font: 400 9.6pt "DM Sans"; color: var(--muted); padding: .4mm 0; }
+
+  /* Architecture diagram */
+  .arch { width: 100%; margin: 2mm 0 5mm; }
+</style>
+</head>
+<body>
+
+<!-- ============ PAGE DE GARDE ============ -->
+<section class="cover">
+  <div class="logo"><i>VC</i><span>Vision<b>Care</b></span></div>
+  <p class="kind">Rapport de projet — Développement web Angular</p>
+  <h1>Une application pour mieux comprendre sa vue et choisir ses lunettes.</h1>
+  <p class="sub">Application web de sensibilisation à la santé visuelle et d’aide au choix de montures, réalisée avec Angular, Spring Boot et PostgreSQL.</p>
+  <dl>
+    <dt>Réalisé par</dt><dd>[Nom Prénom]</dd>
+    <dt>Encadré par</dt><dd>[Nom de l’enseignant]</dd>
+    <dt>Établissement</dt><dd>[Établissement — Classe ICE4]</dd>
+    <dt>Année universitaire</dt><dd>2026 – 2027</dd>
+    <dt>Date</dt><dd>Décembre 2026</dd>
+  </dl>
+</section>
+
+<!-- ============ SOMMAIRE ============ -->
+<section class="toc">
+  <h2>Sommaire</h2>
+  <ol>
+    <li>Introduction<ol><li>Contexte, objectifs, public visé</li></ol></li>
+    <li>Analyse des besoins<ol><li>Besoins fonctionnels, besoins non fonctionnels, règles santé et IA</li></ol></li>
+    <li>Conception<ol><li>Architecture, modèle de données, choix techniques</li></ol></li>
+    <li>Backend Spring Boot<ol><li>API REST, sécurité, documentation Swagger</li></ol></li>
+    <li>Frontend Angular<ol><li>Organisation, principes Angular démontrés, charte graphique</li></ol></li>
+    <li>Présentation de l’application<ol><li>Parcours écran par écran</li></ol></li>
+    <li>Tests et qualité</li>
+    <li>Déploiement avec Docker</li>
+    <li>Gestion de projet</li>
+    <li>Limites et perspectives</li>
+    <li>Conclusion</li>
+  </ol>
+</section>
+
+<!-- ============ 1. INTRODUCTION ============ -->
+<section>
+  <h2><span class="n">01</span>Introduction</h2>
+  <h3>Contexte</h3>
+  <p>Beaucoup de personnes repoussent un rendez-vous chez l’opticien ou l’ophtalmologiste parce qu’elles ne savent pas si leur gêne visuelle mérite une consultation. Au moment de choisir des lunettes, elles se retrouvent aussi face à un grand nombre de modèles, sans repères sur les formes, les matières ou le budget.</p>
+  <p><strong>VisionCare</strong> répond à ces deux besoins dans une seule application web : elle explique le fonctionnement de l’œil, propose des tests éducatifs simples, et aide à trouver une monture adaptée à ses goûts et à son budget, en dinars tunisiens (TND).</p>
+
+  <h3>Objectifs</h3>
+  <ul>
+    <li>Sensibiliser à la santé visuelle grâce à une anatomie interactive de l’œil.</li>
+    <li>Proposer deux tests indicatifs : lecture de lettres et questionnaire de confort visuel, avec un historique.</li>
+    <li>Présenter un catalogue de lunettes de vue et de soleil, avec recherche, filtres, détail et comparaison.</li>
+    <li>Calculer des recommandations personnalisées avec un score que l’utilisateur peut comprendre.</li>
+    <li>Intégrer un assistant conversationnel qui répond sans jamais poser de diagnostic.</li>
+    <li>Offrir un espace d’administration pour gérer le catalogue et suivre des statistiques.</li>
+  </ul>
+
+  <h3>Public visé</h3>
+  <p>L’application s’adresse à deux publics : les <strong>particuliers</strong>, qui veulent comprendre leur vue et choisir une monture, et les <strong>magasins d’optique</strong>, qui peuvent gérer leur catalogue depuis l’espace administrateur.</p>
+
+  <div class="note warn"><strong>Cadre santé.</strong> VisionCare est un outil éducatif. Les tests donnent un résultat indicatif : ce n’est ni un diagnostic, ni une prescription, ni une mesure clinique. L’application invite toujours à consulter un opticien ou un ophtalmologiste en cas de gêne ou de doute.</div>
+</section>
+
+<!-- ============ 2. BESOINS ============ -->
+<section>
+  <h2><span class="n">02</span>Analyse des besoins</h2>
+  <h3>Acteurs</h3>
+  <table>
+    <tr><th style="width:24%">Acteur</th><th>Ce qu’il peut faire</th></tr>
+    <tr><td><strong>Visiteur</strong></td><td>Consulter l’accueil, l’anatomie de l’œil, le catalogue et le détail des montures ; obtenir des recommandations ; utiliser l’assistant ; créer un compte.</td></tr>
+    <tr><td><strong>Utilisateur (USER)</strong></td><td>Tout ce que fait le visiteur, plus : passer les tests et garder un historique, voir son tableau de bord, modifier son profil.</td></tr>
+    <tr><td><strong>Administrateur (ADMIN)</strong></td><td>Gérer les lunettes et les marques (ajout, modification, suppression) et consulter les statistiques.</td></tr>
+  </table>
+
+  <h3>Besoins fonctionnels</h3>
+  <table>
+    <tr><th style="width:5%">#</th><th style="width:28%">Module</th><th>Fonctions attendues</th></tr>
+    <tr><td>1</td><td>Authentification et profil</td><td>Inscription, connexion, déconnexion, session, modification du profil, rôles USER et ADMIN.</td></tr>
+    <tr><td>2</td><td>Tableau de bord</td><td>Nombre de tests, dernière acuité indicative, dernier score de confort, courbe d’évolution, accès rapides.</td></tr>
+    <tr><td>3</td><td>Anatomie de l’œil</td><td>Dix structures sélectionnables (cornée, iris, pupille, cristallin, corps ciliaire, humeur vitrée, rétine, choroïde, sclère, nerf optique), avec rôle et fait marquant.</td></tr>
+    <tr><td>4</td><td>Tests visuels</td><td>Lecture de lettres, questionnaire de confort, résultat indicatif, historique, export CSV.</td></tr>
+    <tr><td>5</td><td>Catalogue</td><td>Lunettes de vue et de soleil ; recherche, filtres (type, prix, marque, forme…), fiche détaillée, comparaison de modèles.</td></tr>
+    <tr><td>6</td><td>Recommandations</td><td>Classement selon le budget et les préférences, avec un score expliqué critère par critère.</td></tr>
+    <tr><td>7</td><td>Assistant</td><td>Questions sur l’anatomie, les tests, le catalogue et l’utilisation de l’application ; aucune fonction de diagnostic.</td></tr>
+    <tr><td>8</td><td>Administration</td><td>CRUD des lunettes et des marques, statistiques du catalogue et des tests.</td></tr>
+  </table>
+
+  <h3>Besoins non fonctionnels</h3>
+  <ul>
+    <li><strong>Sécurité :</strong> mots de passe hachés, contrôle d’accès côté serveur, secrets dans des variables d’environnement, aucune clé d’API dans le navigateur.</li>
+    <li><strong>Accessibilité :</strong> navigation au clavier, focus visible, contraste suffisant, respect de <code>prefers-reduced-motion</code>, affichage mobile et ordinateur.</li>
+    <li><strong>Langue :</strong> interface en français ; code, classes et JSON en anglais.</li>
+    <li><strong>Portabilité :</strong> démarrage complet avec une seule commande, <code>docker compose up --build</code>.</li>
+    <li><strong>Documentation :</strong> API décrite avec OpenAPI et consultable dans Swagger UI.</li>
+  </ul>
+
+  <h3>Règles santé et IA</h3>
+  <ul>
+    <li>Chaque test affiche clairement qu’il est éducatif et indicatif.</li>
+    <li>L’assistant ne diagnostique pas, ne prescrit pas et ne remplace pas un professionnel. Devant des signes d’urgence (perte brutale de la vue, voile noir, éclairs, douleur intense), il renvoie immédiatement vers les urgences.</li>
+    <li>Les recommandations portent sur le style, les préférences et le budget, jamais sur une correction optique.</li>
+  </ul>
+</section>
+
+<!-- ============ 3. CONCEPTION ============ -->
+<section>
+  <h2><span class="n">03</span>Conception</h2>
+  <h3>Architecture générale</h3>
+  <p>L’application suit une architecture en trois couches, chacune dans son propre conteneur Docker. Le navigateur ne parle qu’au serveur Nginx : celui-ci sert l’application Angular et relaie les appels <code>/api</code> vers Spring Boot. Ainsi, le frontend et l’API partagent la même origine, et le cookie de session fonctionne sans configuration CORS.</p>
+
+  <svg class="arch" viewBox="0 0 700 250" xmlns="http://www.w3.org/2000/svg" font-family="DM Sans, sans-serif">
+    <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0B7A84"/></marker></defs>
+    <rect x="10" y="85" width="120" height="70" rx="10" fill="#F4F8FB" stroke="#DCE5EC"/>
+    <text x="70" y="115" text-anchor="middle" font-weight="600" fill="#102A43" font-size="14">Navigateur</text>
+    <text x="70" y="134" text-anchor="middle" fill="#526575" font-size="11">utilisateur</text>
+    <rect x="170" y="60" width="150" height="120" rx="10" fill="#102A43"/>
+    <text x="245" y="90" text-anchor="middle" font-weight="600" fill="#fff" font-size="14">frontend</text>
+    <text x="245" y="110" text-anchor="middle" fill="#C7EDF1" font-size="11">Nginx</text>
+    <text x="245" y="128" text-anchor="middle" fill="#C7EDF1" font-size="11">Angular 22 (fichiers</text>
+    <text x="245" y="144" text-anchor="middle" fill="#C7EDF1" font-size="11">statiques) + proxy /api</text>
+    <text x="245" y="166" text-anchor="middle" fill="#20B8C5" font-size="10.5">port 4200 → 80</text>
+    <rect x="360" y="60" width="150" height="120" rx="10" fill="#102A43"/>
+    <text x="435" y="90" text-anchor="middle" font-weight="600" fill="#fff" font-size="14">backend</text>
+    <text x="435" y="110" text-anchor="middle" fill="#C7EDF1" font-size="11">Spring Boot 3.3, Java 21</text>
+    <text x="435" y="128" text-anchor="middle" fill="#C7EDF1" font-size="11">API REST + Security</text>
+    <text x="435" y="144" text-anchor="middle" fill="#C7EDF1" font-size="11">Swagger UI</text>
+    <text x="435" y="166" text-anchor="middle" fill="#20B8C5" font-size="10.5">port 8081 → 8080</text>
+    <rect x="550" y="60" width="140" height="120" rx="10" fill="#102A43"/>
+    <text x="620" y="90" text-anchor="middle" font-weight="600" fill="#fff" font-size="14">db</text>
+    <text x="620" y="110" text-anchor="middle" fill="#C7EDF1" font-size="11">PostgreSQL 17</text>
+    <text x="620" y="128" text-anchor="middle" fill="#C7EDF1" font-size="11">migrations Flyway</text>
+    <text x="620" y="144" text-anchor="middle" fill="#C7EDF1" font-size="11">V1 à V5</text>
+    <text x="620" y="166" text-anchor="middle" fill="#20B8C5" font-size="10.5">127.0.0.1:5433 → 5432</text>
+    <rect x="360" y="205" width="150" height="38" rx="8" fill="#fff" stroke="#20B8C5" stroke-dasharray="4 3"/>
+    <text x="435" y="229" text-anchor="middle" fill="#0B7A84" font-size="11">API de modèle de langage</text>
+    <path d="M130 120H166" stroke="#0B7A84" stroke-width="2" marker-end="url(#a)"/>
+    <path d="M320 120H356" stroke="#0B7A84" stroke-width="2" marker-end="url(#a)"/>
+    <path d="M510 120H546" stroke="#0B7A84" stroke-width="2" marker-end="url(#a)"/>
+    <path d="M435 180V201" stroke="#0B7A84" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#a)"/>
+    <text x="148" y="108" text-anchor="middle" fill="#526575" font-size="10">HTTP</text>
+    <text x="338" y="108" text-anchor="middle" fill="#526575" font-size="10">/api</text>
+    <text x="528" y="108" text-anchor="middle" fill="#526575" font-size="10">JDBC</text>
+    <text x="530" y="230" fill="#526575" font-size="10">optionnel, clé côté serveur</text>
+  </svg>
+
+  <h3>Choix techniques</h3>
+  <table>
+    <tr><th style="width:24%">Couche</th><th style="width:30%">Technologie</th><th>Pourquoi ce choix</th></tr>
+    <tr><td>Interface</td><td>Angular 22, composants standalone, Signals</td><td>Exigé par le module ; les Signals simplifient l’état réactif sans bibliothèque externe.</td></tr>
+    <tr><td>API</td><td>Spring Boot 3.3, Java 21</td><td>Cadre mature pour une API REST, avec validation, sécurité et JPA intégrés.</td></tr>
+    <tr><td>Base de données</td><td>PostgreSQL + Flyway</td><td>Base relationnelle robuste ; Flyway versionne le schéma pour que chaque machine ait la même base.</td></tr>
+    <tr><td>Documentation</td><td>springdoc-openapi</td><td>Génère la spécification OpenAPI et Swagger UI à partir des annotations du code.</td></tr>
+    <tr><td>Tests</td><td>JUnit 5, Mockito, MockMvc ; Vitest</td><td>Outils fournis par défaut avec Spring Boot et Angular.</td></tr>
+    <tr><td>Déploiement</td><td>Docker Compose, Nginx</td><td>Un seul fichier décrit les trois services ; une commande démarre tout le projet.</td></tr>
+  </table>
+
+  <h3>Modèle de données</h3>
+  <p>Le schéma est créé par la migration Flyway <code>V1__create_initial_schema.sql</code>, puis enrichi par quatre autres migrations (catalogue de démonstration, contenu de l’anatomie, alignement du modèle). Il comporte onze tables et quatre types énumérés PostgreSQL : <code>user_role</code>, <code>glasses_type</code>, <code>visual_test_type</code> et <code>ai_message_role</code>.</p>
+  <table>
+    <tr><th style="width:26%">Table</th><th>Rôle</th><th style="width:32%">Liens (clés étrangères)</th></tr>
+    <tr><td><code>users</code></td><td>Comptes, mot de passe haché, rôle</td><td>—</td></tr>
+    <tr><td><code>user_preferences</code></td><td>Préférences de style et de budget</td><td>→ users (1 pour 1, cascade)</td></tr>
+    <tr><td><code>brands</code></td><td>Marques de lunettes</td><td>—</td></tr>
+    <tr><td><code>glasses</code></td><td>Montures de vue et de soleil, prix en TND</td><td>→ brands (suppression bloquée)</td></tr>
+    <tr><td><code>visual_tests</code></td><td>Définition des deux tests</td><td>—</td></tr>
+    <tr><td><code>test_attempts</code></td><td>Résultats des tests d’un utilisateur</td><td>→ users (cascade), → visual_tests</td></tr>
+    <tr><td><code>recommendations</code></td><td>Demandes de recommandation</td><td>→ users (cascade)</td></tr>
+    <tr><td><code>recommendation_items</code></td><td>Montures proposées et leur score</td><td>→ recommendations, → glasses</td></tr>
+    <tr><td><code>ai_conversations</code></td><td>Conversations avec l’assistant</td><td>→ users (cascade)</td></tr>
+    <tr><td><code>ai_messages</code></td><td>Messages d’une conversation</td><td>→ ai_conversations (cascade)</td></tr>
+    <tr><td><code>eye_parts</code></td><td>Contenu des dix structures de l’œil</td><td>—</td></tr>
+  </table>
+  <p>Les règles <code>ON DELETE</code> traduisent des décisions métier : supprimer un compte supprime ses données personnelles (<code>CASCADE</code>), mais on ne peut pas supprimer une marque encore utilisée par une monture (<code>RESTRICT</code>). Dans ce dernier cas, l’API renvoie un code 409 avec un message clair.</p>
+</section>
+
+<!-- ============ 4. BACKEND ============ -->
+<section>
+  <h2><span class="n">04</span>Backend Spring Boot</h2>
+  <h3>Organisation du code</h3>
+  <p>Le code suit une séparation classique en couches, dans le paquet <code>tn.visioncare.backend</code> :</p>
+  <ul>
+    <li><code>domain</code> : entités JPA (<code>UserAccount</code>, <code>Brand</code>, <code>Glasses</code>…) ;</li>
+    <li><code>repository</code> : accès aux données avec Spring Data JPA ;</li>
+    <li><code>service</code> : règles métier (CRUD, score de recommandation, assistant) ;</li>
+    <li><code>web</code> : contrôleurs REST, objets de requête et de réponse (DTO), gestion centralisée des erreurs ;</li>
+    <li><code>config</code> : sécurité, OpenAPI, création du compte administrateur et des données de démonstration.</li>
+  </ul>
+
+  <h3>API REST</h3>
+  <p>L’API expose <strong>22 opérations</strong>, toutes documentées dans Swagger UI.</p>
+  <table>
+    <tr><th style="width:36%">Ressource</th><th style="width:34%">Opérations</th><th>Accès</th></tr>
+    <tr><td><code>/api/auth</code></td><td>register, login, me (GET, PUT), logout</td><td>Public ; <code>/me</code> exige une session</td></tr>
+    <tr><td><code>/api/glasses</code></td><td>GET liste, GET /{id}, POST, PUT /{id}, DELETE /{id}</td><td>Lecture publique ; écriture ADMIN</td></tr>
+    <tr><td><code>/api/brands</code></td><td>GET liste, GET /{id}, POST, PUT /{id}, DELETE /{id}</td><td>Lecture publique ; écriture ADMIN</td></tr>
+    <tr><td><code>/api/recommendations</code></td><td>POST (calcul)</td><td>Public</td></tr>
+    <tr><td><code>/api/tests</code></td><td>POST /attempts, GET /history, DELETE /history</td><td>Utilisateur connecté</td></tr>
+    <tr><td><code>/api/eye-parts</code></td><td>GET</td><td>Public</td></tr>
+    <tr><td><code>/api/ai/chat</code></td><td>POST</td><td>Public, limité par adresse IP</td></tr>
+    <tr><td><code>/api/admin/stats</code></td><td>GET</td><td>ADMIN</td></tr>
+  </table>
+  <p>Les lunettes et les marques disposent d’un <strong>CRUD complet</strong> (création, lecture, modification, suppression), ce qui répond à l’exigence « CRUD sur au moins deux entités ». Les requêtes sont validées avec Bean Validation (<code>@Valid</code>, <code>@NotBlank</code>, <code>@Positive</code>…) et les erreurs renvoient un format JSON unique grâce à <code>GlobalExceptionHandler</code> : 400 pour une donnée invalide, 404 pour une ressource absente, 409 pour un conflit.</p>
+
+  <h3>Score de recommandation</h3>
+  <p><code>RecommendationService</code> attribue à chaque monture un score sur 100, calculé à partir de six critères pondérés :</p>
+  <table>
+    <tr><th>Budget</th><th>Forme</th><th>Couleur</th><th>Matière</th><th>Marque</th><th>Style</th></tr>
+    <tr><td>30</td><td>25</td><td>15</td><td>15</td><td>10</td><td>5</td></tr>
+  </table>
+  <p>Un critère pour lequel l’utilisateur n’a pas exprimé de préférence compte pour moitié (0,5), afin de ne pas favoriser ni pénaliser une monture. Une monture qui dépasse le budget de plus de 30 % est exclue. Pour chaque résultat, l’interface affiche le pourcentage de compatibilité et le détail « Pourquoi ce choix ? ». Le score est donc <strong>explicable</strong>.</p>
+
+  <h3>Sécurité</h3>
+  <ul>
+    <li><strong>Authentification par session :</strong> à la connexion, Spring Security ouvre une session HTTP ; le navigateur reçoit un cookie <code>JSESSIONID</code>. Aucun jeton n’est stocké dans le navigateur.</li>
+    <li><strong>Mots de passe :</strong> hachés avec BCrypt, jamais renvoyés par l’API ni écrits dans les journaux.</li>
+    <li><strong>Contrôle d’accès côté serveur :</strong> les règles de <code>SecurityConfig</code> renvoient 401 si l’utilisateur n’est pas connecté et 403 s’il n’a pas le bon rôle. Les guards Angular ne servent qu’au confort de navigation.</li>
+    <li><strong>Compte administrateur :</strong> créé au démarrage à partir de <code>VISIONCARE_ADMIN_PASSWORD</code>. Il n’existe aucun mot de passe par défaut : un mot de passe vide, de moins de 12 caractères ou déjà publié dans le dépôt est refusé.</li>
+    <li><strong>Assistant :</strong> la clé du fournisseur reste sur le serveur ; le nombre de messages est limité à 20 par adresse IP toutes les 10 minutes.</li>
+    <li><strong>Base de données :</strong> en Docker, le port PostgreSQL n’est ouvert que sur la machine locale (<code>127.0.0.1</code>).</li>
+  </ul>
+
+  <h3>Assistant</h3>
+  <p><code>AiAssistantService</code> applique d’abord des règles de sécurité : une question qui décrit des signes d’urgence reçoit une consigne d’appeler les urgences, et une demande de diagnostic ou de traitement reçoit un refus poli. Ensuite, si une clé est configurée, la question est envoyée à un modèle de langage avec une consigne système stricte (français, 120 mots maximum, aucun diagnostic). Sans clé, un mode local répond à partir du catalogue VisionCare, par exemple en proposant les montures qui correspondent à une forme et à un budget.</p>
+
+  <h3>Documentation Swagger</h3>
+  <p>La documentation est générée par springdoc-openapi. Chaque opération indique son rôle, son corps de requête et ses codes de réponse. Swagger UI est accessible à l’adresse <code>/swagger</code>.</p>
+  <figure><img src="images/13-swagger.png" alt="Swagger UI de l’API VisionCare"><figcaption>Figure 1 — Swagger UI : opérations regroupées par thème (Administration, Anatomie, Assistant IA, Authentification…).</figcaption></figure>
+</section>
+
+<!-- ============ 5. FRONTEND ============ -->
+<section>
+  <h2><span class="n">05</span>Frontend Angular</h2>
+  <h3>Organisation</h3>
+  <ul>
+    <li><code>core/</code> : services partagés (<code>AuthService</code>, <code>GlassesService</code>, <code>CompareService</code>, <code>TestHistoryService</code>, <code>ToastService</code>), guards, interceptor HTTP et modèles TypeScript.</li>
+    <li><code>features/</code> : une page par module (accueil, tableau de bord, œil, tests, catalogue, recommandation, profil, connexion, administration).</li>
+    <li><code>shared/</code> : composants réutilisables (carte de monture, fenêtre modale, assistant), pipes et fonctions de dessin des montures.</li>
+  </ul>
+
+  <h3>Principes Angular démontrés</h3>
+  <table>
+    <tr><th style="width:32%">Exigence</th><th>Où la trouver dans le code</th></tr>
+    <tr><td>Composants avec <code>@Input()</code> / <code>@Output()</code></td><td><code>shared/components/glass-card</code> : entrées <code>glass</code> et <code>compared</code>, sorties <code>open</code> et <code>compareChange</code> ; <code>shared/components/modal</code>.</td></tr>
+    <tr><td>Blocs de contrôle <code>@if</code> / <code>@for</code></td><td>Dans tous les templates, par exemple la liste du catalogue et les tableaux d’administration.</td></tr>
+    <tr><td>Pipes personnalisés</td><td><code>TndPipe</code> (montant en dinars avec trois décimales), <code>LabelPipe</code> (libellés en français), <code>TrustedHtmlPipe</code>.</td></tr>
+    <tr><td>Services et injection de dépendances</td><td>Services <code>providedIn: 'root'</code> injectés avec <code>inject()</code>.</td></tr>
+    <tr><td>Routage avec paramètre</td><td><code>/catalogue/:id</code>, lu par <code>GlassDetailComponent</code>.</td></tr>
+    <tr><td>Formulaires réactifs et validateur personnalisé</td><td><code>budgetRangeValidator</code> (recommandation), <code>positivePrice</code> (administration), connexion et profil.</td></tr>
+    <tr><td>HttpClient et CRUD complet</td><td>Lunettes et marques dans <code>features/admin</code>.</td></tr>
+    <tr><td>État avec services et Signals</td><td><code>signal</code>, <code>computed</code> et <code>effect</code> dans les services et les pages.</td></tr>
+    <tr><td>Tests unitaires</td><td><code>glasses.service.spec.ts</code> (service), <code>recommendation.component.spec.ts</code> (composant), <code>app.spec.ts</code>, <code>error.interceptor.spec.ts</code>.</td></tr>
+    <tr><td>En plus : guards et interceptor</td><td><code>authGuard</code>, <code>adminGuard</code> ; <code>errorInterceptor</code> (cookie de session, 401, serveur injoignable).</td></tr>
+  </table>
+
+  <h4>Exemple : un validateur personnalisé</h4>
+  <pre>/** Custom validator: a price strictly greater than 0. */
+export const positivePrice: ValidatorFn = (c): ValidationErrors | null =&gt;
+  Number(c.value) &gt; 0 ? null : { positivePrice: true };
+
+readonly form = this.fb.group({
+  name: ['', Validators.required],
+  priceTnd: [120, [positivePrice]],
+  // ...
+});</pre>
+
+  <h4>Exemple : un état dérivé avec les Signals</h4>
+  <p>Dans l’administration, la liste filtrée se recalcule automatiquement quand la recherche ou le catalogue change, sans abonnement manuel :</p>
+  <pre>readonly q = signal('');
+readonly visible = computed(() =&gt; this.glasses.glasses().filter(g =&gt; !this.hidden().includes(g.id)));
+readonly list = computed(() =&gt; {
+  const q = this.q().toLowerCase();
+  return this.visible().filter(g =&gt; !q || `${g.name} ${g.brandName}`.toLowerCase().includes(q));
+});</pre>
+
+  <h3>Charte graphique</h3>
+  <p>L’identité visuelle s’inspire du monde médical et de l’optique : un bleu marine rassurant, un turquoise lumineux pour les actions, et un motif d’anneaux concentriques qui évoque à la fois une lentille et un iris. Toutes les couleurs sont des variables CSS définies dans <code>styles.scss</code>, ce qui permet de changer le thème en un seul endroit.</p>
+  <table>
+    <tr><th>Rôle</th><th>Couleur</th><th>Rôle</th><th>Couleur</th></tr>
+    <tr><td>Marine (titres, bandeaux)</td><td><span class="tag" style="background:#102A43;color:#fff">#102A43</span></td><td>Turquoise (actions)</td><td><span class="tag" style="background:#20B8C5;color:#102A43">#20B8C5</span></td></tr>
+    <tr><td>Fond glacier</td><td><span class="tag" style="background:#F4F8FB;color:#102A43;border:1px solid #DCE5EC">#F4F8FB</span></td><td>Menthe (succès)</td><td><span class="tag" style="background:#65C7A5;color:#102A43">#65C7A5</span></td></tr>
+    <tr><td>Texte</td><td><span class="tag" style="background:#263746;color:#fff">#263746</span></td><td>Texte secondaire</td><td><span class="tag" style="background:#526575;color:#fff">#526575</span></td></tr>
+  </table>
+  <p>Les titres utilisent la police <strong>Sora</strong> et le texte courant <strong>DM Sans</strong>. Les changements de page utilisent l’API View Transitions : un fondu enchaîné discret, désactivé lorsque le système demande de réduire les animations.</p>
+</section>
+
+<!-- ============ 6. PRÉSENTATION ============ -->
+<section>
+  <h2><span class="n">06</span>Présentation de l’application</h2>
+  <h3>Accueil</h3>
+  <p>La page d’accueil présente le service avec un bandeau marine, une scène illustrée (tableau de lecture et lunettes) et trois engagements : tests éducatifs, montures de vue et de soleil en dinars tunisiens, assistant sans prescription.</p>
+  <figure><img src="images/01-accueil.png" alt="Page d’accueil"><figcaption>Figure 2 — Page d’accueil.</figcaption></figure>
+
+  <h3>Tableau de bord</h3>
+  <p>Après connexion, l’utilisateur retrouve ses indicateurs : nombre de tests, dernière acuité indicative, dernier score de confort, modèles en comparaison, ainsi que ses derniers résultats et une courbe d’évolution de l’acuité.</p>
+  <figure><img src="images/02-tableau-de-bord.png" alt="Tableau de bord"><figcaption>Figure 3 — Tableau de bord d’un compte de démonstration.</figcaption></figure>
+
+  <h3>Anatomie de l’œil</h3>
+  <p>L’œil est présenté en vue éclatée : chaque structure est séparée et peut être sélectionnée dans la liste ou directement sur l’image. Un curseur règle l’éclatement, un autre simule le trajet de la lumière, et l’on peut incliner le modèle en le faisant glisser.</p>
+  <figure><img src="images/03-oeil-3d.png" alt="Anatomie de l’œil"><figcaption>Figure 4 — Vue éclatée de l’œil, rétine sélectionnée.</figcaption></figure>
+
+  <h3>Tests visuels</h3>
+  <p>Deux tests sont proposés : la lecture de lettres de taille décroissante, œil par œil, et un questionnaire de confort visuel noté sur 18. Un bandeau rappelle que le résultat est indicatif. L’historique liste tous les résultats et peut être exporté en CSV ou effacé.</p>
+  <div class="two">
+    <figure><img src="images/04-tests.png" alt="Test de lecture"><figcaption>Figure 5 — Test de lecture de lettres.</figcaption></figure>
+    <figure><img src="images/05-tests-historique.png" alt="Historique des tests"><figcaption>Figure 6 — Historique des résultats.</figcaption></figure>
+  </div>
+
+  <h3>Catalogue</h3>
+  <p>Le catalogue contient 27 montures de 8 marques. On peut rechercher par nom, marque ou forme, et filtrer par type (vue ou soleil), prix maximum, marque, forme, couleur et matière. Chaque carte permet d’ajouter le modèle au comparateur, qui met ensuite les montures choisies côte à côte. La fiche détaillée est accessible par l’URL <code>/catalogue/:id</code>.</p>
+  <figure><img src="images/07-catalogue-comparateur.png" alt="Catalogue et comparateur"><figcaption>Figure 7 — Catalogue avec deux modèles sélectionnés pour la comparaison.</figcaption></figure>
+  <figure><img src="images/10-detail.png" alt="Fiche d’une monture"><figcaption>Figure 8 — Fiche détaillée d’une monture.</figcaption></figure>
+
+  <h3>Recommandations personnalisées</h3>
+  <p>L’utilisateur règle son budget et ses préférences (style, forme, couleur, matière, marque). Le classement se met à jour en direct, avec le pourcentage de compatibilité et l’explication de chaque choix.</p>
+  <figure><img src="images/08-recommandation.png" alt="Recommandations"><figcaption>Figure 9 — Recommandations pour un budget de 150 TND.</figcaption></figure>
+
+  <h3>Assistant</h3>
+  <p>L’assistant est accessible depuis toutes les pages grâce au bouton flottant. Ici, il répond à « Lunettes rondes à moins de 150 TND » en citant des montures du catalogue, avec leur prix. Un rappel permanent indique que les réponses doivent être vérifiées auprès d’un professionnel de la vue.</p>
+  <figure><img src="images/09-assistant.png" alt="Assistant"><figcaption>Figure 10 — Assistant VisionCare.</figcaption></figure>
+
+  <h3>Administration</h3>
+  <p>L’administrateur gère les montures (avec un aperçu en direct dans le formulaire) et les marques. Une suppression de monture peut être annulée pendant quelques secondes. L’onglet Statistiques affiche les prix médians et la répartition par marque, forme et matière. La répartition des acuités n’apparaît qu’à partir de 5 tests, pour protéger l’anonymat des personnes.</p>
+  <figure><img src="images/11-admin-lunettes.png" alt="Administration des lunettes"><figcaption>Figure 11 — Gestion des lunettes.</figcaption></figure>
+  <figure><img src="images/12-admin-stats.png" alt="Statistiques"><figcaption>Figure 12 — Statistiques du catalogue et des tests.</figcaption></figure>
+</section>
+
+<!-- ============ 7. TESTS ============ -->
+<section>
+  <h2><span class="n">07</span>Tests et qualité</h2>
+  <h3>Tests du backend</h3>
+  <p>Les tests utilisent JUnit 5, Mockito et MockMvc :</p>
+  <ul>
+    <li><code>GlassesServiceTest</code>, <code>BrandServiceTest</code> : règles de création (nom nettoyé, marque existante, référence en double) et ressource absente ;</li>
+    <li><code>GlassesControllerTest</code>, <code>BrandControllerTest</code> : lecture de la liste et création, avec les codes HTTP attendus (MockMvc) ;</li>
+    <li><code>RecommendationServiceTest</code> : calcul du score et exclusion des montures trop au-dessus du budget ;</li>
+    <li><code>AiAssistantControllerTest</code> : limite de messages par adresse IP ;</li>
+    <li><code>AdminSeederTest</code> : refus des mots de passe administrateur faibles ou publiés.</li>
+  </ul>
+  <p><strong>Résultat :</strong> 11 tests sur 12 réussissent. Le test <code>contextLoads</code> échoue, car la base H2 utilisée pour les tests ne connaît pas le type énuméré PostgreSQL <code>user_role</code>. Ce point est décrit dans les perspectives.</p>
+
+  <h3>Tests du frontend</h3>
+  <p>Les tests utilisent Vitest, lancé par <code>ng test</code>. Quatre fichiers couvrent un service (<code>GlassesService</code>), un composant (<code>RecommendationComponent</code>), le composant racine et l’interceptor HTTP.</p>
+  <p><strong>Résultat :</strong> 6 tests sur 6 réussissent (4 fichiers).</p>
+  <div class="note">Le test de l’interceptor a révélé un vrai défaut : l’interceptor injectait <code>AuthService</code> pendant la construction de ce même service, ce qui créait une dépendance circulaire. Conséquence : après un rechargement de page, l’utilisateur était renvoyé vers la connexion alors que sa session était encore valide. La correction consiste à lire <code>AuthService</code> seulement quand un code 401 arrive. Le comportement a ensuite été vérifié dans le navigateur.</div>
+
+  <h3>Vérifications manuelles</h3>
+  <ul>
+    <li>Parcours complet de chaque page avec un compte utilisateur et un compte administrateur.</li>
+    <li>Accès refusé : 401 sans session, 403 pour un utilisateur sur les routes d’administration.</li>
+    <li>Navigation au clavier, focus visible et affichage mobile (largeur 400 px).</li>
+  </ul>
+</section>
+
+<!-- ============ 8. DOCKER ============ -->
+<section>
+  <h2><span class="n">08</span>Déploiement avec Docker</h2>
+  <p>Le projet se lance avec Docker Compose. Trois services sont décrits dans <code>docker-compose.yml</code> :</p>
+  <table>
+    <tr><th style="width:16%">Service</th><th style="width:38%">Image</th><th>Rôle</th></tr>
+    <tr><td><code>db</code></td><td><code>postgres:17-alpine</code></td><td>Base de données, volume persistant, port local 5433.</td></tr>
+    <tr><td><code>backend</code></td><td>Construit par <code>backend/Dockerfile</code></td><td>API sur le port 8081 ; attend que la base soit prête.</td></tr>
+    <tr><td><code>frontend</code></td><td>Construit par <code>frontend/Dockerfile</code></td><td>Nginx sur le port 4200 : application Angular et proxy <code>/api</code>.</td></tr>
+  </table>
+  <p>Les deux Dockerfiles sont <strong>multi-étapes</strong> : une première image compile le code (Node 24 pour Angular, Maven avec Java 21 pour Spring Boot), puis une seconde image légère ne contient que le résultat (Nginx, ou un JRE 21). Les fichiers <code>.dockerignore</code> évitent d’envoyer <code>node_modules</code> ou <code>target</code> au moteur Docker.</p>
+
+  <h3>Lancement</h3>
+  <pre>Copy-Item .env.example .env
+# Dans .env : choisir VISIONCARE_ADMIN_PASSWORD (12 caractères minimum)
+docker compose up --build
+
+# Application : http://localhost:4200
+# Swagger UI  : http://localhost:8081/swagger</pre>
+  <p>Toutes les valeurs sensibles (mot de passe de la base, mot de passe administrateur, clé de l’assistant) sont lues dans le fichier <code>.env</code>, qui n’est pas versionné. Le fichier <code>.env.example</code> sert de modèle et ne contient aucun secret.</p>
+</section>
+
+<!-- ============ 9. GESTION DE PROJET ============ -->
+<section>
+  <h2><span class="n">09</span>Gestion de projet</h2>
+  <h3>Méthode</h3>
+  <p>Le développement a suivi des <strong>tranches verticales</strong> : pour chaque fonctionnalité, on avance de la base de données jusqu’à l’interface : migration Flyway, puis service et contrôleur Spring Boot, documentation Swagger, écran Angular, tests et enfin Docker. Chaque étape livre donc une fonctionnalité utilisable de bout en bout.</p>
+
+  <h3>Étapes réalisées</h3>
+  <table>
+    <tr><th style="width:5%">#</th><th>Étape</th></tr>
+    <tr><td>1</td><td>Cahier des charges et cadrage (besoins, modules, règles santé et IA).</td></tr>
+    <tr><td>2</td><td>Squelettes Angular et Spring Boot, conteneurisation Docker.</td></tr>
+    <tr><td>3</td><td>Schéma PostgreSQL et migrations Flyway.</td></tr>
+    <tr><td>4</td><td>CRUD des marques et des lunettes, côté API puis côté interface.</td></tr>
+    <tr><td>5</td><td>Catalogue Angular, puis relais des appels API par Nginx.</td></tr>
+    <tr><td>6</td><td>Tests visuels, anatomie, recommandations, assistant, tableau de bord, administration.</td></tr>
+    <tr><td>7</td><td>Audit de qualité et de sécurité, corrections, nouvelle charte graphique.</td></tr>
+  </table>
+
+  <h3>Suivi avec GitHub</h3>
+  <p>Le suivi utilise un tableau Kanban GitHub Projects à cinq colonnes : Backlog, À faire, En cours, En revue, Terminé. Le script <code>scripts/github-backlog.ps1</code> crée ce tableau et une issue par tâche, avec un responsable, une description, une date limite et un état. Le travail se fait sur des branches par fonctionnalité, fusionnées par pull request.</p>
+</section>
+
+<!-- ============ 10. LIMITES ============ -->
+<section>
+  <h2><span class="n">10</span>Limites et perspectives</h2>
+  <h3>Limites actuelles</h3>
+  <ul>
+    <li><strong>Tests indicatifs :</strong> sur un écran, la taille réelle des lettres dépend de l’écran et de la distance. Le résultat reste un repère, pas une mesure de l’acuité.</li>
+    <li><strong>Vue de l’œil :</strong> le cahier des charges prévoyait Three.js. La version livrée utilise une vue éclatée en SVG, qui peut être inclinée en la faisant glisser. Elle est plus légère et plus lisible, mais ce n’est pas une vraie scène 3D.</li>
+    <li><strong>Test <code>contextLoads</code> :</strong> il échoue avec H2, car H2 ne gère pas les types énumérés PostgreSQL.</li>
+    <li><strong>Limite de l’assistant :</strong> le compteur par adresse IP est gardé en mémoire. Il fonctionne avec une seule instance de l’API, mais pas si l’on en démarre plusieurs.</li>
+  </ul>
+
+  <h3>Perspectives</h3>
+  <ul>
+    <li>Lancer les tests d’intégration sur un vrai PostgreSQL avec Testcontainers, pour que <code>contextLoads</code> passe.</li>
+    <li>Ajouter une scène Three.js pour l’anatomie, en gardant la vue SVG pour les petits écrans et pour les personnes qui réduisent les animations.</li>
+    <li>Calibrer la taille des lettres (par exemple avec une carte bancaire posée sur l’écran) pour rendre le test de lecture plus fidèle.</li>
+    <li>Permettre aux magasins d’optique de gérer leur propre catalogue et leurs disponibilités.</li>
+    <li>Partager le compteur de l’assistant entre instances (Redis, par exemple) si l’application doit monter en charge.</li>
+  </ul>
+</section>
+
+<!-- ============ 11. CONCLUSION ============ -->
+<section>
+  <h2><span class="n">11</span>Conclusion</h2>
+  <p>VisionCare réunit dans une même application la sensibilisation à la santé visuelle et l’aide au choix de lunettes. Le projet couvre les huit modules prévus : authentification et rôles, tableau de bord, anatomie de l’œil, tests indicatifs avec historique, catalogue, recommandations expliquées, assistant et administration.</p>
+  <p>Sur le plan technique, il démontre les principes Angular demandés (composants réutilisables, blocs de contrôle, pipes, services, Signals, routage avec paramètre, formulaires réactifs, HttpClient, tests unitaires), une API Spring Boot sécurisée et documentée avec Swagger, une base PostgreSQL versionnée avec Flyway, et un déploiement en une commande avec Docker Compose.</p>
+  <p>Ce projet m’a surtout appris à relier toutes les couches d’une application, de la migration de la base de données jusqu’à l’écran, et à garder une règle simple tout au long du développement : dans le domaine de la santé, une application doit informer sans jamais se substituer à un professionnel.</p>
+</section>
+
+</body>
+</html>

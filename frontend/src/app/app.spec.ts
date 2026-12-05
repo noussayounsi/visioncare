@@ -6,6 +6,8 @@ import { App } from './app';
 
 describe('App', () => {
   let http: HttpTestingController;
+  // jsdom has no matchMedia; the chat widget reads prefers-reduced-motion with it.
+  beforeAll(() => { window.matchMedia ??= ((media: string) => ({ matches: false, media }) as MediaQueryList); });
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],

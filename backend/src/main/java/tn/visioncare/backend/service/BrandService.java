@@ -58,6 +58,8 @@ public class BrandService {
     public void delete(Long id) {
         Brand brand = findById(id);
         brandRepository.delete(brand);
+        // Flush now so the foreign key (glasses.brand_id ON DELETE RESTRICT) fails here and becomes a 409, not a 500 at commit.
+        brandRepository.flush();
     }
 
     private String normalizeName(String name) {

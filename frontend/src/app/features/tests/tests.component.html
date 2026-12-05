@@ -1,0 +1,65 @@
+<ng-template #disclaimer><p class="notice"><strong>Résultat indicatif.</strong> Ce test ne remplace pas un examen réalisé par un ophtalmologiste ou un opticien.</p></ng-template>
+<div class="wrap page"><div class="page-head"><p class="eyebrow">Tests visuels</p><h1 style="font-size:2.8rem">Un point de repère, pas un diagnostic.</h1></div>
+  <ng-container [ngTemplateOutlet]="disclaimer" />
+  <div class="tabs" role="tablist">@for (t of tabs; track t[0]) {<button class="chip" type="button" role="tab" [attr.aria-pressed]="tab() === t[0]" (click)="setTab(t[0])">{{ t[1] }}</button>}</div>
+  <div #pane>
+  @switch (tab()) {
+    @case ('letters') {
+      @switch (step()) {
+        @case ('setup') {
+          <div class="card" style="max-width:720px"><h3>1. Calibrez votre écran</h3><p class="muted">Posez une carte bancaire contre l’écran et ajustez la barre à sa largeur (85,6 mm).</p>
+            <div class="calib" [style.width.px]="85.6 * pxmm()">Largeur d’une carte</div><label class="sr" for="cs">Largeur de la barre</label><input id="cs" type="range" min="2.2" max="7" step=".02" [value]="pxmm()" (input)="pxmm.set(+$any($event.target).value)">
+            <h3 style="margin-top:22px">2. Distance et œil testé</h3><p class="muted">Placez-vous à la distance choisie. Couvrez l’autre œil sans appuyer.</p>
+            <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
+              <div class="seg" role="group" aria-label="Distance">@for (d of [1, 2, 3]; track d) {<button type="button" [attr.aria-pressed]="d === dist()" (click)="dist.set(d)">{{ d }} m</button>}</div>
+              <div class="seg" role="group" aria-label="Œil testé">@for (e of eyes; track e[0]) {<button type="button" [attr.aria-pressed]="e[0] === eye()" (click)="eye.set(e[0])">{{ cap(e[1]) }}</button>}</div>
+            </div>
+            <div style="margin-top:24px"><button class="btn" type="button" (click)="begin()">Commencer le test <span style="display:contents" [innerHTML]="arrow | trustedHtml"></span></button></div></div>
+        }
+        @case ('run') {
+          <div style="max-width:900px"><div class="progress" aria-hidden="true"><i [style.width.%]="progress()"></i></div>
+            <p class="muted">Ligne {{ row() - start() + 1 }} sur {{ lineCount() }}. Tapez les 5 lettres, même si vous hésitez.@if (start() > 0) { <br><small>Votre écran est petit : les plus grandes lignes sont omises.</small>}</p>
+            <div class="test-card"><div class="letters-row" [style.font-size.px]="fontSize()" aria-label="Ligne de lettres à lire, ne pas lire à voix haute">@for (l of letters(); track $index) {<span>{{ l }}</span>}</div></div>
+            <form style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap" (submit)="answer($event)"><label class="sr" for="ans">Lettres lues</label><input #ans id="ans" type="text" maxlength="12" autocomplete="off" autocapitalize="characters" style="max-width:260px" placeholder="Ex. C D H K N"><button class="btn" type="submit">Valider</button><button class="btn ghost" type="button" (click)="next(false)">Je ne distingue plus</button></form></div>
+        }
+        @case ('done') {
+          <div class="result" aria-live="polite"><p class="eyebrow">Résultat indicatif · {{ eyeLabel() }}</p><div class="big">{{ passed() < 0 ? '< 0,1' : (acuity() | number:'1.1-1':'fr') }}</div><p class="muted">acuité décimale estimée à {{ dist() }} m</p><p style="font-size:1.15rem">{{ letterMsg() }}</p>
+            <ng-container [ngTemplateOutlet]="disclaimer" />
+            <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" type="button" (click)="step.set('setup')">Refaire le test</button><button class="btn soft" type="button" (click)="setTab('history')">Voir l’historique</button></div></div>
+        }
+      }
+    }
+    @case ('comfort') {
+      @if (comfortResult(); as r) {
+        <div class="result" aria-live="polite">
+          @if (r.alert) {<div class="alert-box"><strong>Consultez rapidement un professionnel de santé ou les urgences.</strong><p style="margin:6px 0 0">Les symptômes que vous décrivez justifient un avis médical sans attendre, quel que soit le score ci-dessous.</p></div>}
+          <p class="eyebrow">Résultat indicatif</p><div class="big">{{ r.score }}<span class="muted" style="font-size:1.4rem"> / 18</span></div><p style="font-size:1.15rem;text-transform:capitalize">{{ r.band }}</p>
+          @if (r.tips.length) {<h3>Conseils ciblés</h3><ul>@for (tip of r.tips; track tip) {<li>{{ tip }}</li>}</ul>}
+          @if (r.score >= 6) {<p>Votre score suggère une gêne : parlez-en à un opticien ou à un ophtalmologiste.</p>}
+          <ng-container [ngTemplateOutlet]="disclaimer" />
+          <button class="btn soft" type="button" (click)="setTab('history')">Voir l’historique</button></div>
+      } @else {
+        <form class="card" style="max-width:720px" novalidate (submit)="submitComfort($event)">
+          <fieldset class="likert"><legend>Avez-vous récemment ressenti une perte brutale de vision, des éclairs lumineux, un voile noir ou une douleur oculaire intense ?</legend><div class="chips">
+            @for (o of [['1', 'Oui'], ['0', 'Non']]; track o[0]) {<label class="chip" [attr.aria-pressed]="alert() === o[0]"><input class="sr" type="radio" name="alert" [value]="o[0]" [checked]="alert() === o[0]" (change)="alert.set(o[0])"> {{ o[1] }}</label>}
+          </div></fieldset>
+          @for (q of questions; track q; let i = $index) {
+            <fieldset class="likert"><legend>{{ i + 1 }}. {{ q }}</legend><div class="chips">
+              @for (t of levels; track t; let v = $index) {<label class="chip" [attr.aria-pressed]="answers()[i] === v"><input class="sr" type="radio" [name]="'q' + i" [value]="v" [checked]="answers()[i] === v" (change)="setAnswer(i, v)"> {{ t }}</label>}
+            </div></fieldset>
+          }
+          <p class="err" role="alert">{{ comfortError() }}</p><button class="btn" type="submit">Voir mon résultat <span style="display:contents" [innerHTML]="arrow | trustedHtml"></span></button></form>
+      }
+    }
+    @case ('history') {
+      @if (history.results().length) {
+        <div class="toolbar"><span class="muted">{{ history.results().length }} résultat{{ history.results().length > 1 ? 's' : '' }}</span><div style="display:flex;gap:8px"><button class="btn ghost sm" type="button" (click)="exportCsv()">Exporter en CSV</button><button class="btn ghost sm" type="button" (click)="clearAll()">Tout effacer</button></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Test</th><th>Résultat indicatif</th></tr></thead><tbody>
+          @for (x of history.results(); track x.id) {<tr><td>{{ x.date | date:'d MMM y, HH:mm':'':'fr' }}</td>
+            @if (x.type === 'LETTERS') {<td>Lettres · {{ x.eyeLabel }}</td><td>Acuité {{ x.acuity | number:'1.1-1':'en' }}</td>} @else {<td>Confort visuel</td><td>{{ x.score }}/18 · {{ x.band }}</td>}</tr>}
+        </tbody></table></div>
+      } @else { <div class="empty"><p>Aucun résultat enregistré. Passez un test pour commencer votre historique.</p></div> }
+    }
+  }
+  </div>
+</div>

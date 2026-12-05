@@ -1,35 +1,26 @@
-import { Component, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
 import { AuthService } from './core/services/auth.service';
+import { ToastService } from './core/services/toast.service';
+import { ChatComponent } from './shared/components/chat/chat.component';
+import { CatalogOverlaysComponent } from './shared/components/catalog-overlays/catalog-overlays.component';
+import { TrustedHtmlPipe } from './shared/pipes/trusted-html.pipe';
+import { I } from './shared/visual';
 
 @Component({
   selector: 'app-root',
-  standalone: true,
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, ChatComponent, CatalogOverlaysComponent, TrustedHtmlPipe],
   templateUrl: './app.html',
-  styleUrl: './app.scss'
 })
 export class App {
+  protected readonly auth = inject(AuthService);
+  protected readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
+  protected readonly icons = I;
   readonly menuOpen = signal(false);
-  readonly chatOpen = signal(false);
-  readonly chatInput = signal('');
-  readonly chatMessages = signal<{from: 'user'|'assistant'; text: string}[]>([]);
-  protected readonly navigation = [
-    {label:'Accueil',path:'/'},{label:'Tableau de bord',path:'/tableau-de-bord'},
-    {label:'Œil 3D',path:'/oeil-3d'},{label:'Tests',path:'/tests'},
-    {label:'Catalogue',path:'/catalogue'},{label:'Pour vous',path:'/recommandation'}
-  ];
-  constructor(public readonly auth: AuthService, private readonly router: Router, private readonly http: HttpClient) {}
-  toggleMenu(): void { this.menuOpen.update(value => !value); }
-  logout(): void { this.auth.logout().subscribe({complete:()=>this.router.navigateByUrl('/')}); }
-  sendChat(event: Event): void {
-    event.preventDefault();
-    const text=this.chatInput().trim(); if(!text) return;
-    this.chatMessages.update(v=>[...v,{from:'user',text}]); this.chatInput.set('');
-    this.http.post<{answer:string}>('/api/ai/chat',{message:text}).subscribe({
-      next: response => this.chatMessages.update(v=>[...v,{from:'assistant',text:response.answer}]),
-      error: () => this.chatMessages.update(v=>[...v,{from:'assistant',text:'L’assistant est temporairement indisponible. Réessayez dans un instant.'}])
-    });
-  }
+  protected readonly links = computed(() => {
+    const base: [string, string][] = [['/', 'Accueil'], ['/tableau-de-bord', 'Tableau de bord'], ['/oeil-3d', 'Œil 3D'], ['/tests', 'Tests'], ['/catalogue', 'Catalogue'], ['/recommandation', 'Pour vous']];
+    return this.auth.user()?.role === 'ADMIN' ? [...base, ['/admin', 'Admin'] as [string, string]] : base;
+  });
+  logout(): void { this.auth.logout().subscribe({ complete: () => { this.toast.show('Vous êtes déconnecté.'); this.router.navigateByUrl('/'); } }); }
 }

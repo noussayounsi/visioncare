@@ -1,27 +1,24 @@
-<section class="hero">
-  <div class="wrap grid">
-    <div class="enter">
-      <p class="eyebrow">Le confort visuel, autrement</p>
-      <h1>Votre regard mérite <em>la bonne attention.</em></h1>
-      <p class="lead">VisionCare vous aide à mieux comprendre votre confort visuel et à découvrir des lunettes adaptées à votre style, votre usage et votre budget.</p>
-      <div class="cta"><a class="btn" routerLink="/catalogue">Explorer le catalogue <span aria-hidden="true">→</span></a><a class="btn ghost" routerLink="/tests">Faire un test visuel</a></div>
-    </div>
-    <div class="scene rise" role="group" aria-label="Illustration interactive de mise au point" (pointermove)="updateFocusFromPointer($event)">
-      <div class="chart" aria-hidden="true" [style.filter]="'blur(' + (2.2 - focusLevel() * 0.021) + 'px)'">
-        @for (line of chart; track $index) { <div class="crow" [style.fontSize.rem]="1.6 - $index * .15">{{ line.join('   ') }}</div> }
-      </div>
-      <svg class="gl" viewBox="0 0 240 100" aria-hidden="true" [style.left.%]="40 + focusLevel() * .2" [style.top.%]="focusLevel() * .2 + 28" >
-        <g fill="rgba(255,255,255,.05)" stroke="#17403B" stroke-width="6" stroke-linejoin="round"><ellipse cx="62" cy="50" rx="46" ry="40"/><ellipse cx="178" cy="50" rx="46" ry="40"/><path d="M108 40 Q120 32 132 40" fill="none"/><path d="M17 40 L2 33 M223 40 L238 33" fill="none"/></g>
-      </svg>
-      <div class="scene-ui"><p class="hint">Déplacez le curseur pour ajuster la mise au point.</p><label class="sr" for="focus-slider">Niveau de netteté</label><input id="focus-slider" type="range" min="0" max="100" [value]="focusLevel()" (input)="updateFocusFromKeyboard($event)"></div>
-    </div>
+<section class="hero"><div class="wrap hero-grid">
+  <div class="enter">
+    <p class="eyebrow">Le confort visuel, autrement</p>
+    <h1>Votre regard mérite <em>la bonne attention.</em></h1>
+    <p class="lead">VisionCare vous aide à mieux comprendre votre confort visuel et à découvrir des lunettes adaptées à votre style, votre usage et votre budget.</p>
+    <div class="cta"><a class="btn" routerLink="/catalogue">Explorer le catalogue <span style="display:contents" [innerHTML]="icons.arrow | trustedHtml"></span></a><a class="btn ghost" routerLink="/tests">Faire un test visuel</a></div>
+    <ul class="hero-trust">
+      <li>Tests éducatifs et indicatifs, jamais un diagnostic</li>
+      <li>Montures de vue et de soleil, prix en dinars tunisiens</li>
+      <li>Assistant intégré, sans prescription médicale</li>
+    </ul>
   </div>
-</section>
-<section class="wrap page" style="padding-top:8px">
-  <div class="features">
-    <a class="card" routerLink="/oeil-3d"><div class="ico">◉</div><h3>L’œil couche par couche</h3><p class="muted">Explorez les structures de l’œil et le trajet de la lumière.</p></a>
-    <a class="card" routerLink="/tests"><div class="ico">Aa</div><h3>Tests indicatifs</h3><p class="muted">Lecture de lettres et questionnaire de confort visuel.</p></a>
-    <a class="card" routerLink="/catalogue"><div class="ico">⌕</div><h3>Catalogue</h3><p class="muted">Filtrez, découvrez et comparez jusqu’à trois modèles.</p></a>
-    <a class="card" routerLink="/recommandation"><div class="ico">✦</div><h3>Pour vous</h3><p class="muted">Un classement expliqué selon votre budget et vos préférences.</p></a>
+  <div class="scene rise" #scene role="group" aria-label="Illustration interactive : tout ce qui passe dans les verres devient net" (pointermove)="onPointer($event)">
+    <div class="chart" aria-hidden="true" style="filter:blur(.95cqw)">@for (r of rows; track $index) {<div class="crow" [style.font-size]="r.size + 'cqw'">@for (l of r.letters; track $index) {<span>{{ l }}</span>}</div>}</div>
+    <div class="chart" #sharp aria-hidden="true">@for (r of rows; track $index) {<div class="crow" [style.font-size]="r.size + 'cqw'">@for (l of r.letters; track $index) {<span>{{ l }}</span>}</div>}</div>
+    <svg #gl class="gl" viewBox="0 0 240 100" aria-hidden="true"><g fill="rgba(255,255,255,.05)" stroke="#102A43" stroke-width="6" stroke-linejoin="round"><ellipse cx="62" cy="50" rx="46" ry="40"/><ellipse cx="178" cy="50" rx="46" ry="40"/><path d="M108 40 Q120 32 132 40" fill="none"/><path d="M17 40 L2 33 M223 40 L238 33" fill="none"/></g><path d="M34 34 Q46 22 62 20" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/><path d="M150 34 Q162 22 178 20" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/></svg>
+    <div class="scene-ui"><p class="hint">Déplacez les lunettes : ce que vous voyez à travers devient net.</p><label class="sr" for="gx">Déplacer les lunettes horizontalement</label><input #gx id="gx" type="range" min="40" max="60" step=".5" value="50" (input)="onSlider($event)"></div>
   </div>
-</section>
+</div></section>
+<section class="wrap page" style="padding-top:8px"><div class="features">
+  @for (f of features; track f.path) {
+    <a class="card" [routerLink]="f.path"><div class="ico" [innerHTML]="f.icon | trustedHtml"></div><h3>{{ f.title }}</h3><p class="muted" style="margin:0">{{ f.text }}</p></a>
+  }
+</div></section>

@@ -8,7 +8,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-visioncare_user}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_local_only}
     ports:
-      - "${POSTGRES_HOST_PORT:-5433}:5432"
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
     volumes:
       - visioncare-postgres-data:/var/lib/postgresql/data
     healthcheck:
@@ -31,7 +31,9 @@ services:
       DB_USER: ${POSTGRES_USER:-visioncare_user}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-change_me_local_only}
       VISIONCARE_ADMIN_EMAIL: ${VISIONCARE_ADMIN_EMAIL:-admin@visioncare.tn}
-      VISIONCARE_ADMIN_PASSWORD: ${VISIONCARE_ADMIN_PASSWORD:-ChangeMe_Admin_2026!}
+      VISIONCARE_ADMIN_PASSWORD: ${VISIONCARE_ADMIN_PASSWORD:-}
+      VISIONCARE_DEMO_DATA: ${VISIONCARE_DEMO_DATA:-false}
+      VISIONCARE_DEMO_PASSWORD: ${VISIONCARE_DEMO_PASSWORD:-Demo_VisionCare_2026!}
       VISIONCARE_AI_PROVIDER: ${VISIONCARE_AI_PROVIDER:-local}
       VISIONCARE_AI_API_KEY: ${VISIONCARE_AI_API_KEY:-}
       VISIONCARE_AI_MODEL: ${VISIONCARE_AI_MODEL:-gpt-4o-mini}

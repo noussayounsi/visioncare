@@ -1,28 +1,27 @@
 <a class="skip" href="#main">Aller au contenu</a>
-<header class="topbar">
+<header class="topbar" id="topbar">
   <div class="wrap bar">
     <a class="brand" routerLink="/" aria-label="VisionCare, accueil"><b>VC</b><span>Vision<em>Care</em></span></a>
-    <nav class="nav" [class.open]="menuOpen()" aria-label="Navigation principale">
-      @for (item of navigation; track item.path) { <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{exact: item.path === '/'}" (click)="menuOpen.set(false)">{{ item.label }}</a> }
-    @if (auth.user()?.role === 'ADMIN') { <a routerLink="/admin" routerLinkActive="active" ariaCurrentWhenActive="page">Admin</a> }
+    <nav class="nav" id="nav" [class.open]="menuOpen()" aria-label="Navigation principale">
+      @for (l of links(); track l[0]) {
+        <a [routerLink]="l[0]" routerLinkActive ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: l[0] === '/' }" (click)="menuOpen.set(false)">{{ l[1] }}</a>
+      }
     </nav>
     <div class="bar-actions">
-      @if (auth.user()) { <a class="btn soft sm" routerLink="/profil">{{ auth.user()?.firstName }}</a><button class="btn ghost sm hide-sm" (click)="logout()">Déconnexion</button> }
-      @else { <a class="btn soft sm hide-sm" routerLink="/catalogue">Découvrir les lunettes →</a><a class="btn sm" routerLink="/connexion">Connexion</a> }
+      @if (auth.user(); as u) {
+        <a class="btn soft sm" routerLink="/profil">{{ u.firstName }}</a><button class="btn ghost sm hide-sm" type="button" (click)="logout()">Déconnexion</button>
+      } @else {
+        <a class="btn soft hide-sm" routerLink="/catalogue">Découvrir les lunettes <span [innerHTML]="icons.arrow | trustedHtml" style="display:contents"></span></a><a class="btn sm" routerLink="/connexion">Connexion</a>
+      }
     </div>
-    <button class="burger" type="button" aria-label="Ouvrir le menu" [attr.aria-expanded]="menuOpen()" (click)="toggleMenu()">☰</button>
+    <button class="burger" type="button" aria-label="Menu" [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(!menuOpen())" [innerHTML]="icons.menu | trustedHtml"></button>
   </div>
 </header>
 <main id="main" tabindex="-1"><router-outlet /></main>
-<footer class="wrap site-footer"><strong>VisionCare</strong><span>Le confort visuel, autrement.</span><span>© 2026 · Tous droits réservés</span></footer>
-@if (chatOpen()) {
-  <section class="chat open" aria-label="Assistant VisionCare">
-    <header><strong>Assistant VisionCare</strong><small>Conseils généraux et aide à l’utilisation</small></header>
-    <div class="msgs"><div class="msg bot">Bonjour ! Je peux vous aider à explorer le catalogue, comprendre l’anatomie de l’œil ou utiliser VisionCare. Je ne pose aucun diagnostic médical.</div>
-      @for (message of chatMessages(); track $index) { <div class="msg" [class.me]="message.from === 'user'" [class.bot]="message.from === 'assistant'">{{ message.text }}</div> }
-    </div>
-    <form (submit)="sendChat($event)"><input aria-label="Votre message" placeholder="Écrivez votre question…" maxlength="1000" [value]="chatInput()" (input)="chatInput.set($any($event.target).value)"><button class="btn sm" type="submit">Envoyer</button></form>
-    <p class="disc">Informations éducatives uniquement. En cas de gêne, consultez un professionnel de la vue.</p>
-  </section>
-}
-<button class="fab" type="button" aria-label="Ouvrir l’assistant VisionCare" (click)="chatOpen.update(v => !v)">✦</button>
+<div class="toasts" aria-live="polite">
+  @for (t of toast.toasts(); track t.id) {
+    <div class="toast"><span>{{ t.message }}</span>@if (t.action; as a) {<button type="button" (click)="a.run(); toast.dismiss(t.id)">{{ a.label }}</button>}</div>
+  }
+</div>
+<app-catalog-overlays />
+<app-chat />

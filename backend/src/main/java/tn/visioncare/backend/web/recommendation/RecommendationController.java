@@ -1,6 +1,8 @@
 package tn.visioncare.backend.web.recommendation;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,8 +23,9 @@ public class RecommendationController {
         this.recommendationService = recommendationService;
     }
 
-    @PostMapping("/preview")
-    @Operation(summary = "Calculer des recommandations indicatives", description = "Ne calcule aucune correction optique et ne constitue pas un avis médical.")
+    @PostMapping
+    @Operation(summary = "Calculer des recommandations indicatives", description = "Corps : budget TND (0 à 5000), type optionnel et préférences (formes, couleurs, matières, marques, styles). Retourne au plus 6 montures avec un score de 0 à 100, les raisons et un compromis. Pondération : budget 30, forme 25, couleur 15, matière 15, marque 10, style 5. Ne calcule aucune correction optique.",
+            responses = {@ApiResponse(responseCode = "200", description = "Classement des montures"), @ApiResponse(responseCode = "400", description = "Corps de requête invalide (validation)")})
     public List<RecommendationResponse> preview(@Valid @RequestBody RecommendationRequest request) {
         return recommendationService.recommend(request);
     }
