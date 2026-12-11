@@ -17,6 +17,16 @@
         @for (b of brandRows(); track b.id) {<tr><td><strong>{{ b.name }}</strong></td><td>{{ b.count }}</td><td><div class="row-actions"><button class="btn ghost sm" type="button" (click)="editBrand(b)">Modifier</button><button class="btn ghost sm" type="button" (click)="deleteBrand(b)">Supprimer</button></div></td></tr>}
       </tbody></table></div>
     }
+    @case ('results') {
+      <p class="notice"><strong>Résultats indicatifs.</strong> Ces données servent au suivi pédagogique : elles ne constituent ni un diagnostic ni une prescription. L’administrateur peut les corriger ou les supprimer à la demande de la personne concernée.</p>
+      <div class="toolbar"><input type="search" placeholder="Filtrer par personne, test ou interprétation" style="max-width:360px" aria-label="Filtrer les résultats" [value]="attemptQ()" (input)="attemptQ.set($any($event.target).value)"><button class="btn" type="button" (click)="openAttempt()">Ajouter un résultat</button></div>
+      @if (attemptRows().length) {
+        <div class="table-wrap"><table class="admin-table"><thead><tr><th>Date</th><th>Personne</th><th>Test · résultat</th><th>Interprétation</th><th><span class="sr">Actions</span></th></tr></thead><tbody>
+          @for (a of attemptRows(); track a.id) {<tr><td style="white-space:nowrap">{{ a.completedAt | date:'dd/MM/yy HH:mm' }}</td><td><strong>{{ a.userName }}</strong><br><small class="muted attempt-mail" [title]="a.userEmail">{{ a.userEmail }}</small></td><td style="white-space:nowrap">{{ testLabel(a.testCode) }}<br><strong>{{ scoreLabel(a) }}</strong></td><td>{{ a.interpretation || '—' }}</td>
+            <td><div class="row-actions"><button class="btn ghost sm" type="button" (click)="openAttempt(a)">Modifier</button><button class="btn ghost sm" type="button" (click)="removeAttempt(a)">Supprimer</button></div></td></tr>}
+        </tbody></table></div>
+      } @else { <div class="empty"><p>Aucun résultat. Ajoutez-en un ou laissez les utilisateurs passer les tests.</p></div> }
+    }
     @case ('stats') {
       <div class="stats">
         <div class="stat"><div class="n">{{ visible().length }}</div>montures</div>
@@ -62,6 +72,21 @@
       <div class="field"><label for="bct">Pays</label><input id="bct" type="text" formControlName="country"></div>
       <div class="field"><label for="bds">Description</label><textarea id="bds" rows="3" formControlName="description"></textarea></div>
       <button class="btn" type="submit" [disabled]="brandForm.invalid">Enregistrer</button>
+    </form>
+  </app-modal>
+}
+
+@if (attemptEditing(); as e) {
+  <app-modal (closed)="attemptEditing.set(null)">
+    <h2 style="font-size:1.8rem">{{ e === 'new' ? 'Ajouter' : 'Modifier' }} un résultat</h2>
+    <p class="muted" style="margin-top:0">Résultat indicatif : acuité × 100 pour la lecture de lettres (0–100), score sur 18 pour le confort visuel.</p>
+    <form [formGroup]="attemptForm" (ngSubmit)="saveAttempt()" novalidate style="max-width:560px">
+      <div class="field"><label for="au">Compte</label><select id="au" formControlName="userId">@for (u of users(); track u.id) {<option [ngValue]="u.id">{{ u.firstName }} {{ u.lastName }} — {{ u.email }}</option>}</select><span class="err">{{ attemptSubmitted() && (attemptForm.controls.userId.invalid || !attemptForm.controls.userId.value) ? 'Choisissez un compte.' : '' }}</span></div>
+      <div class="field"><label for="at">Test</label><select id="at" formControlName="testCode">@for (o of testOptions; track o[0]) {<option [value]="o[0]">{{ o[1] }}</option>}</select></div>
+      <div class="field"><label for="as">Score (0 à {{ scoreMax() }})</label><input id="as" type="number" min="0" [max]="scoreMax()" formControlName="resultScore"><span class="err">{{ attemptSubmitted() && attemptForm.controls.resultScore.invalid ? 'Score attendu entre 0 et ' + scoreMax() + '.' : '' }}</span></div>
+      <div class="field"><label for="ai">Interprétation (facultatif)</label><textarea id="ai" rows="2" formControlName="interpretation" placeholder="Ex. œil droit, gêne modérée…"></textarea><span class="err">{{ attemptSubmitted() && attemptForm.controls.interpretation.invalid ? '500 caractères maximum.' : '' }}</span></div>
+      <div class="field"><label for="ad">Date du test (facultatif)</label><input id="ad" type="datetime-local" formControlName="completedAt"></div>
+      <button class="btn" type="submit">Enregistrer</button>
     </form>
   </app-modal>
 }

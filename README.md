@@ -46,6 +46,8 @@ Le proxy Angular redirige `/api` vers `http://localhost:8081` (le port 8080 est 
 |---|---|---|
 | GET/POST/PUT/DELETE | `/api/glasses` | CRUD des lunettes |
 | GET/POST/PUT/DELETE | `/api/brands` | CRUD des marques |
+| GET/POST/PUT/DELETE | `/api/admin/test-attempts` | CRUD des résultats de tests (ADMIN) |
+| GET | `/api/admin/test-attempts/users` | Comptes proposés dans le formulaire (ADMIN) |
 | GET | `/api/eye-parts` | Structures de l’œil (vue éclatée) |
 | POST | `/api/recommendations` | Classement explicable |
 | POST | `/api/auth/register` | Inscription |
@@ -73,7 +75,7 @@ Chaque endpoint est documenté (description, paramètres, corps de requête, cod
 | Services et injection | `core/services/*` (`GlassesService`, `CompareService`, `TestHistoryService`, `ToastService`, `AuthService`) |
 | Routage avec paramètre | `/catalogue/:id` (`features/catalog/glass-detail.component.ts`) |
 | Formulaires réactifs + validateur personnalisé | `budgetRangeValidator` (recommandation), `positivePrice` (admin), login, profil |
-| HttpClient, CRUD complet | lunettes et marques dans `features/admin` |
+| HttpClient, CRUD complet | lunettes, marques et résultats de tests dans `features/admin` (trois entités) |
 | Signals | état des services et des pages (`signal`, `computed`, `effect`) |
 | Tests unitaires | `glasses.service.spec.ts`, `recommendation.component.spec.ts`, `app.spec.ts`, `error.interceptor.spec.ts` |
 | Bonus : Guards | `core/guards/auth.guard.ts` (connexion, rôle ADMIN) |

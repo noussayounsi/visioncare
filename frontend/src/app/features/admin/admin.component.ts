@@ -1,10 +1,12 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { NgTemplateOutlet } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { Glasses, GlassesRequest, GlassesType } from '../../core/models/glasses.model';
 import { Brand } from '../../core/models/brand.model';
+import { AdminTestAttempt, TestCode, TestAttemptRequest } from '../../core/models/test-attempt.model';
+import { AdminTestAttemptService } from '../../core/services/admin-test-attempt.service';
 import { BrandService } from '../../core/services/brand.service';
 import { GlassesService } from '../../core/services/glasses.service';
 import { CompareService } from '../../core/services/compare.service';
@@ -20,9 +22,17 @@ interface Stats { testAttempts?: number; acuityBands?: { low: number; mid: numbe
 /** Custom validator: a price strictly greater than 0. */
 export const positivePrice: ValidatorFn = (c): ValidationErrors | null => Number(c.value) > 0 ? null : { positivePrice: true };
 
+/** Custom validator: the score is optional, but when present it must fit the test scale (letters 0–100, comfort 0–18). */
+export const attemptScore: ValidatorFn = (c): ValidationErrors | null => {
+  if (c.value === null || c.value === '' || c.value === undefined) return null;
+  const n = Number(c.value);
+  const max = c.parent?.get('testCode')?.value === 'COMFORT-QUESTIONNAIRE' ? 18 : 100;
+  return Number.isFinite(n) && n >= 0 && n <= max ? null : { attemptScore: true };
+};
+
 @Component({
   selector: 'app-admin',
-  imports: [ReactiveFormsModule, NgTemplateOutlet, ModalComponent, TndPipe, LabelPipe, TrustedHtmlPipe],
+  imports: [DatePipe, ReactiveFormsModule, NgTemplateOutlet, ModalComponent, TndPipe, LabelPipe, TrustedHtmlPipe],
   templateUrl: './admin.component.html',
 })
 export class AdminComponent implements OnInit {
@@ -31,8 +41,9 @@ export class AdminComponent implements OnInit {
   private readonly cmp = inject(CompareService);
   protected readonly glasses = inject(GlassesService);
   private readonly brandService = inject(BrandService);
-  readonly tab = signal<'glasses' | 'brands' | 'stats'>('glasses');
-  readonly tabs = [['glasses', 'Lunettes'], ['brands', 'Marques'], ['stats', 'Statistiques']] as const;
+  private readonly attemptService = inject(AdminTestAttemptService);
+  readonly tab = signal<'glasses' | 'brands' | 'results' | 'stats'>('glasses');
+  readonly tabs = [['glasses', 'Lunettes'], ['brands', 'Marques'], ['results', 'Résultats'], ['stats', 'Statistiques']] as const;
   readonly q = signal('');
   readonly brands = this.brandService.brands;
   readonly stats = signal<Stats>({});
@@ -65,6 +76,30 @@ export class AdminComponent implements OnInit {
   // Counts every frame still on the server, including one whose deletion can still be cancelled.
   readonly brandRows = computed(() => this.brands().map(b => ({ ...b, count: this.glasses.glasses().filter(g => g.brandId === b.id).length })));
 
+  // ----- Test results (third CRUD) -----
+  readonly attempts = this.attemptService.attempts;
+  readonly users = this.attemptService.users;
+  readonly attemptQ = signal('');
+  readonly hiddenAttempts = signal<number[]>([]);
+  readonly attemptRows = computed(() => {
+    const q = this.attemptQ().toLowerCase();
+    return this.attempts()
+      .filter(a => !this.hiddenAttempts().includes(a.id))
+      .filter(a => !q || `${a.userName} ${a.userEmail} ${a.testCode} ${a.interpretation ?? ''}`.toLowerCase().includes(q));
+  });
+  readonly attemptEditing = signal<AdminTestAttempt | 'new' | null>(null);
+  readonly attemptSubmitted = signal(false);
+  readonly attemptForm = this.fb.group({
+    userId: [0, Validators.required],
+    testCode: ['LETTER-READING' as TestCode],
+    resultScore: [80, [attemptScore]],
+    interpretation: ['', Validators.maxLength(500)],
+    completedAt: [''],
+  });
+  private readonly attemptValue = toSignal(this.attemptForm.valueChanges, { initialValue: this.attemptForm.getRawValue() });
+  readonly scoreMax = computed(() => this.attemptValue().testCode === 'COMFORT-QUESTIONNAIRE' ? 18 : 100);
+  readonly testOptions = [['LETTER-READING', 'Lecture de lettres'], ['COMFORT-QUESTIONNAIRE', 'Confort visuel']] as const;
+
   // ----- Stats (computed from the catalogue, like the model) -----
   readonly by = (k: 'brandName' | 'frameShape' | 'material') => computed(() => {
     const c: Record<string, number> = {}; this.visible().forEach(g => { const v = g[k] ?? '—'; c[v] = (c[v] || 0) + 1; });
@@ -86,6 +121,7 @@ export class AdminComponent implements OnInit {
 
   ngOnInit(): void {
     this.glasses.loadAll(); this.brandService.loadAll();
+    this.attemptService.loadAll(); this.attemptService.loadUsers();
     this.http.get<Stats>('/api/admin/stats').subscribe({ next: v => this.stats.set(v), error: () => undefined });
   }
 
@@ -128,5 +164,55 @@ export class AdminComponent implements OnInit {
   deleteBrand(b: Brand & { count: number }): void {
     if (b.count) { this.toast.show(`Impossible : ${b.count} monture${b.count > 1 ? 's' : ''} utilisent cette marque. Réaffectez-les d’abord.`); return; }
     this.brandService.delete(b.id).subscribe({ next: () => { this.toast.show('Marque supprimée'); }, error: e => this.toast.show(e?.status === 409 ? 'Impossible : des montures utilisent encore cette marque.' : 'Suppression impossible.') });
+  }
+
+  // ----- Test results (third CRUD) -----
+  constructor() {
+    // The score scale depends on the selected test: re-check it when the test changes.
+    this.attemptForm.controls.testCode.valueChanges.subscribe(() =>
+      this.attemptForm.controls.resultScore.updateValueAndValidity({ emitEvent: false }));
+  }
+  openAttempt(a?: AdminTestAttempt): void {
+    this.attemptSubmitted.set(false);
+    this.attemptForm.reset({
+      userId: a?.userId ?? this.users()[0]?.id ?? 0,
+      testCode: a?.testCode ?? 'LETTER-READING',
+      resultScore: a?.resultScore ?? 80,
+      interpretation: a?.interpretation ?? '',
+      completedAt: this.toLocalInput(a?.completedAt ?? null),
+    });
+    this.attemptEditing.set(a ?? 'new');
+  }
+  saveAttempt(): void {
+    this.attemptSubmitted.set(true);
+    if (this.attemptForm.invalid) return;
+    const e = this.attemptEditing(), v = this.attemptForm.getRawValue();
+    const body: TestAttemptRequest = {
+      userId: Number(v.userId), testCode: v.testCode as TestCode,
+      resultScore: v.resultScore === null || v.resultScore === undefined ? null : Number(v.resultScore),
+      interpretation: v.interpretation?.trim() || null,
+      completedAt: this.fromLocalInput(v.completedAt),
+    };
+    const req = e && e !== 'new' ? this.attemptService.update(e.id, body) : this.attemptService.create(body);
+    req.subscribe({ next: () => { this.attemptEditing.set(null); this.toast.show('Résultat enregistré'); }, error: () => this.toast.show('Enregistrement impossible : vérifiez le compte, le test et le score.') });
+  }
+  removeAttempt(a: AdminTestAttempt): void {
+    this.hiddenAttempts.update(h => [...h, a.id]);
+    this.toast.undoable(`Résultat de ${a.userName} supprimé`,
+      () => this.attemptService.delete(a.id).subscribe({ error: () => { this.hiddenAttempts.update(h => h.filter(x => x !== a.id)); this.toast.show('Suppression impossible.'); } }),
+      () => this.hiddenAttempts.update(h => h.filter(x => x !== a.id)));
+  }
+  testLabel(code: TestCode): string { return code === 'COMFORT-QUESTIONNAIRE' ? 'Confort visuel' : 'Lecture de lettres'; }
+  scoreLabel(a: AdminTestAttempt): string {
+    if (a.resultScore === null) return '—';
+    return a.testCode === 'COMFORT-QUESTIONNAIRE' ? `${a.resultScore}/18` : `${(a.resultScore / 100).toFixed(1).replace('.', ',')}`;
+  }
+  private toLocalInput(iso: string | null): string {
+    if (!iso) return '';
+    const d = new Date(iso), p = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+  private fromLocalInput(value: string | null): string | null {
+    return value ? new Date(value).toISOString() : null;
   }
 }
