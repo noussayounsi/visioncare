@@ -12,7 +12,7 @@ Le modèle HTML fourni est archivé dans `docs/reference/VisionCare-modele-HTML.
 - Inscription, connexion et déconnexion par session HTTP, mots de passe BCrypt et rôles USER/ADMIN.
 - Garde de routes Angular et autorisations backend pour les écritures du catalogue et les statistiques admin.
 - Tableau de bord, profil, tests indicatifs, historique des résultats.
-- Modèle pédagogique interactif de l'œil en 3D (Three.js) : rotation, zoom, vue éclatée animée, libellés 3D cliquables, survol, sélection des structures, réglage de la lumière et trajet du photon.
+- Modèle pédagogique interactif de l'œil en 3D (Three.js) : rotation, zoom, vue éclatée animée, survol et sélection des structures, réglage de la lumière et trajet du photon. Les noms restent dans la liste latérale, pas sur les couches 3D.
 - Assistant VisionCare côté backend : réponses pédagogiques locales, recherche simple dans le catalogue, garde-fous sur les demandes médicales, limite de débit et intégration LLM OpenAI facultative avec clé uniquement côté serveur.
 - Administration CRUD des lunettes, des marques et des résultats de tests (troisième entité), avec indicateurs agrégés.
 - Migrations Flyway : schéma initial, catalogue de base, catalogue enrichi et fiches anatomiques.
@@ -36,6 +36,6 @@ Flyway exécute automatiquement les migrations au démarrage du backend :
 
 ## À savoir
 - Sans `VISIONCARE_AI_API_KEY`, l'assistant fonctionne avec une base de connaissances locale ; avec une clé valide, le backend tente l'appel au modèle configuré. Aucune clé n'est embarquée dans Angular.
-- Le modèle de l'œil est un vrai rendu WebGL/Three.js : boule 3D découpée, textures procédurales, éclatement animé, libellés projetés dans la scène et sélection au clic ou au clavier. La liste des structures reste l'alternative accessible sans WebGL.
+- Le modèle de l'œil est un vrai rendu WebGL/Three.js : boule 3D découpée, textures procédurales, éclatement animé et sélection au clic ou au clavier. La liste latérale des structures reste l'alternative accessible sans WebGL.
 - L'assistant n'intègre pas encore le RAG pgvector, les appels d'outils structurés ni le streaming SSE décrits dans les Skills ; l'appel LLM est une intégration simple non-streamée.
 - Les tests visuels restent des exercices pédagogiques et non des mesures cliniques.

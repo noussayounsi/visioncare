@@ -61,8 +61,6 @@ const LAYERS: Layer[] = [
   { id: 'optic_nerve', x0: 1.35, k: 2.9, make: () => new THREE.CylinderGeometry(0.15, 0.18, 0.9, 48).rotateZ(Math.PI / 2), mat: () => ({ map: nerveTexture(), roughness: 0.6, ...wet, clearcoat: 0.3 }) },
 ];
 const TRAIL = ['cornea', 'pupil', 'lens', 'vitreous', 'retina', 'optic_nerve'];
-const NAMES = new Map(PARTS.map(p => [p.id, p.name]));
-const COLORS = new Map(PARTS.map(p => [p.id, p.color]));
 const HOME = new THREE.Vector3(-2.45, 1.25, 2.45); // camera start: front-left, slightly above, sees the iris and the cut-away
 const NEAR = HOME.length(), FAR = 8.2; // camera distance when assembled / fully exploded
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -103,13 +101,11 @@ export class Eye3DComponent implements AfterViewInit, OnDestroy {
   private readonly reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   private renderer?: THREE.WebGLRenderer; private camera!: THREE.PerspectiveCamera; private controls!: OrbitControls;
-  private overlay?: HTMLDivElement; private labels: { anchor: THREE.Object3D; el: HTMLButtonElement; index: number; w: number; h: number }[] = [];
   private scene = new THREE.Scene(); private model = new THREE.Group(); private sun!: THREE.DirectionalLight;
   private meshes: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>[] = [];
   private photon = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffe27a }));
   private photonTarget = -4.5; private resize?: ResizeObserver; private down = { x: 0, y: 0 };
   private hoverId: string | null = null;
-  private readonly proj = new THREE.Vector3();
   private T = 0; private anim = 0; private frame = 0; private trailTm: ReturnType<typeof setTimeout>[] = []; private t0?: ReturnType<typeof setTimeout>;
 
   constructor() {
@@ -126,12 +122,6 @@ export class Eye3DComponent implements AfterViewInit, OnDestroy {
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; // soft studio reflections on the wet surfaces
     pmrem.dispose();
     host.appendChild(r.domElement);
-
-    // HTML labels projected on each 3D layer: they follow the model and avoid overlapping each other.
-    const overlay = document.createElement('div');
-    overlay.className = 'eye-labels';
-    host.appendChild(overlay);
-    this.overlay = overlay;
 
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
     this.camera.position.copy(HOME);
@@ -153,19 +143,6 @@ export class Eye3DComponent implements AfterViewInit, OnDestroy {
     this.photon.add(new THREE.PointLight(0xffe27a, 3, 1.6)); this.photon.visible = false;
     this.scene.add(this.model, this.photon);
 
-    LAYERS.forEach((l, i) => {
-      const el = document.createElement('button');
-      el.type = 'button'; el.className = 'eye-label'; el.textContent = NAMES.get(l.id) ?? l.id;
-      el.style.setProperty('--eye-color', COLORS.get(l.id) ?? '#ffffff');
-      el.style.opacity = '0'; el.style.visibility = 'hidden';
-      el.addEventListener('click', () => { this.stopTrail(); this.show(l.id); });
-      overlay.appendChild(el);
-      const anchor = new THREE.Object3D();
-      anchor.position.set(l.x0, i % 2 ? -0.62 : 0.62, 0);
-      this.model.add(anchor);
-      this.labels.push({ anchor, el, index: i, w: 0, h: 0 });
-    });
-
     r.domElement.addEventListener('pointerdown', this.onDown); r.domElement.addEventListener('pointerup', this.onUp);
     r.domElement.addEventListener('pointermove', this.onMove); r.domElement.addEventListener('pointerleave', this.onLeave);
     this.resize = new ResizeObserver(() => this.fit()); this.resize.observe(host); this.fit();
@@ -178,7 +155,6 @@ export class Eye3DComponent implements AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     cancelAnimationFrame(this.anim); cancelAnimationFrame(this.frame); clearTimeout(this.t0); this.stopTrail();
     this.resize?.disconnect(); this.controls?.dispose();
-    this.labels = []; this.overlay?.remove();
     this.scene.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.MeshStandardMaterial).map?.dispose(); (o.material as THREE.Material).dispose(); } });
     this.scene.environment?.dispose();
     this.renderer?.dispose(); this.renderer?.domElement.remove();
@@ -219,7 +195,6 @@ export class Eye3DComponent implements AfterViewInit, OnDestroy {
     this.controls.update();
     if (this.photon.visible) this.photon.position.x = lerp(this.photon.position.x, this.photonTarget, this.reduced ? 1 : 0.06);
     this.renderer!.render(this.scene, this.camera);
-    this.placeLabels();
   }
   private fit(): void {
     const el = this.xw().nativeElement, w = el.clientWidth, h = el.clientHeight;
@@ -244,39 +219,9 @@ export class Eye3DComponent implements AfterViewInit, OnDestroy {
     }
   }
   private clear(): void { this.sel.set(null); this.highlight(); }
-  /** Projects every label anchor and pushes overlapping labels down/up until they are readable. */
-  private placeLabels(): void {
-    if (!this.labels.length) return;
-    const host = this.xw().nativeElement, w = host.clientWidth, h = host.clientHeight;
-    if (!w || !h) return;
-    const items = this.labels.map(l => {
-      if (!l.w) { l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; }
-      const p = l.anchor.getWorldPosition(this.proj).project(this.camera);
-      return { el: l.el, w: l.w, h: l.h, x: (p.x * 0.5 + 0.5) * w, y: (-p.y * 0.5 + 0.5) * h };
-    }).sort((a, b) => a.x - b.x);
-    const placed: { x: number; y: number; w: number; h: number }[] = [];
-    for (const it of items) {
-      const x = clamp(it.x, it.w / 2 + 6, w - it.w / 2 - 6);
-      let y = clamp(it.y, it.h / 2 + 6, h - it.h / 2 - 6);
-      const step = it.h + 6;
-      for (let k = 1; k <= 10; k++) {
-        const candidate = clamp(it.y + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * step, it.h / 2 + 6, h - it.h / 2 - 6);
-        if (!placed.some(p => Math.abs(p.x - x) < (p.w + it.w) / 2 + 4 && Math.abs(p.y - candidate) < (p.h + it.h) / 2 + 2)) { y = candidate; break; }
-      }
-      it.el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -50%)`;
-      placed.push({ x, y, w: it.w, h: it.h });
-    }
-  }
   private layout(t: number): void {
     this.T = t;
     LAYERS.forEach((l, i) => this.meshes[i] && (this.meshes[i].position.x = l.x0 + l.k * t));
-    // Labels only make sense once the layers are separated; their opacity follows the animation.
-    const labelAlpha = clamp((t - 0.4) / 0.25, 0, 1);
-    for (const { anchor, el, index } of this.labels) {
-      anchor.position.x = LAYERS[index].x0 + LAYERS[index].k * t;
-      el.style.opacity = labelAlpha.toFixed(2);
-      el.style.visibility = labelAlpha > 0.02 ? 'visible' : 'hidden';
-    }
     const xs = LAYERS.map(l => l.x0 + l.k * t);
     this.model.position.x = -(Math.min(...xs) + Math.max(...xs)) / 2; // keep the exploded row centred
     const aspect = this.camera?.aspect || 1.9;
