@@ -3,7 +3,9 @@ import { HttpClient } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
-import { Glasses, GlassesType } from '../../core/models/glasses.model';
+import { Glasses, GlassesRequest, GlassesType } from '../../core/models/glasses.model';
+import { Brand } from '../../core/models/brand.model';
+import { BrandService } from '../../core/services/brand.service';
 import { GlassesService } from '../../core/services/glasses.service';
 import { CompareService } from '../../core/services/compare.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -13,7 +15,6 @@ import { LabelPipe } from '../../shared/pipes/label.pipe';
 import { TrustedHtmlPipe } from '../../shared/pipes/trusted-html.pipe';
 import { COLORS, cap, frameSvg, label } from '../../shared/visual';
 
-interface Brand { id: number; name: string; country: string | null; description: string | null; }
 interface Stats { testAttempts?: number; acuityBands?: { low: number; mid: number; high: number }; }
 
 /** Custom validator: a price strictly greater than 0. */
@@ -25,14 +26,15 @@ export const positivePrice: ValidatorFn = (c): ValidationErrors | null => Number
   templateUrl: './admin.component.html',
 })
 export class AdminComponent implements OnInit {
-  private readonly http = inject(HttpClient);
+  private readonly http = inject(HttpClient); // only for the read-only stats endpoint; CRUD goes through the services
   private readonly toast = inject(ToastService);
   private readonly cmp = inject(CompareService);
   protected readonly glasses = inject(GlassesService);
+  private readonly brandService = inject(BrandService);
   readonly tab = signal<'glasses' | 'brands' | 'stats'>('glasses');
   readonly tabs = [['glasses', 'Lunettes'], ['brands', 'Marques'], ['stats', 'Statistiques']] as const;
   readonly q = signal('');
-  readonly brands = signal<Brand[]>([]);
+  readonly brands = this.brandService.brands;
   readonly stats = signal<Stats>({});
   /** Frames hidden while their deletion can still be cancelled. */
   readonly hidden = signal<number[]>([]);
@@ -83,10 +85,9 @@ export class AdminComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.glasses.loadAll(); this.loadBrands();
+    this.glasses.loadAll(); this.brandService.loadAll();
     this.http.get<Stats>('/api/admin/stats').subscribe({ next: v => this.stats.set(v), error: () => undefined });
   }
-  loadBrands(): void { this.http.get<Brand[]>('/api/brands').subscribe({ next: v => this.brands.set(v), error: () => undefined }); }
 
   openForm(g?: Glasses): void {
     this.submitted.set(false);
@@ -98,14 +99,14 @@ export class AdminComponent implements OnInit {
     if (this.form.invalid) return;
     const e = this.editing(), v = this.form.getRawValue();
     const base = e && e !== 'new' ? { reference: e.reference, description: e.description, style: e.style, imageUrl: e.imageUrl } : { reference: null, description: null, style: null, imageUrl: null };
-    const body = { ...base, ...v, name: v.name.trim(), priceTnd: Math.round(Number(v.priceTnd) * 1000) / 1000 };
-    const req = e && e !== 'new' ? this.http.put('/api/glasses/' + e.id, body) : this.http.post('/api/glasses', body);
-    req.subscribe({ next: () => { this.editing.set(null); this.toast.show('Enregistré'); this.glasses.loadAll(); }, error: () => this.toast.show('Enregistrement impossible : vérifiez les champs.') });
+    const body: GlassesRequest = { ...base, ...v, name: v.name.trim(), priceTnd: Math.round(Number(v.priceTnd) * 1000) / 1000 };
+    const req = e && e !== 'new' ? this.glasses.update(e.id, body) : this.glasses.create(body);
+    req.subscribe({ next: () => { this.editing.set(null); this.toast.show('Enregistré'); }, error: () => this.toast.show('Enregistrement impossible : vérifiez les champs.') });
   }
   remove(g: Glasses): void {
     this.hidden.update(h => [...h, g.id]); this.cmp.remove(g.id);
     this.toast.undoable(`« ${g.name} » supprimée`,
-      () => this.http.delete('/api/glasses/' + g.id).subscribe({ next: () => { this.glasses.loadAll(); this.hidden.update(h => h.filter(x => x !== g.id)); }, error: () => { this.hidden.update(h => h.filter(x => x !== g.id)); this.toast.show('Suppression impossible.'); } }),
+      () => this.glasses.delete(g.id).subscribe({ next: () => { this.hidden.update(h => h.filter(x => x !== g.id)); }, error: () => { this.hidden.update(h => h.filter(x => x !== g.id)); this.toast.show('Suppression impossible.'); } }),
       () => this.hidden.update(h => h.filter(x => x !== g.id)));
   }
   addBrand(e: Event): void {
@@ -113,19 +114,19 @@ export class AdminComponent implements OnInit {
     const v = this.brandName().trim();
     if (!v) { this.toast.show('Saisissez le nom de la marque.'); return; }
     if (this.brands().some(b => b.name.toLowerCase() === v.toLowerCase())) { this.toast.show('Cette marque existe déjà.'); return; }
-    this.http.post('/api/brands', { name: v, country: null, description: null }).subscribe({ next: () => { this.brandName.set(''); this.loadBrands(); this.toast.show('Marque ajoutée'); }, error: () => this.toast.show('Ajout impossible.') });
+    this.brandService.create({ name: v, country: null, description: null }).subscribe({ next: () => { this.brandName.set(''); this.toast.show('Marque ajoutée'); }, error: () => this.toast.show('Ajout impossible.') });
   }
   editBrand(b: Brand): void { this.brandForm.reset({ name: b.name, country: b.country ?? '', description: b.description ?? '' }); this.brandEditing.set(b); }
   saveBrand(): void {
     const b = this.brandEditing(); if (!b || this.brandForm.invalid) return;
     const v = this.brandForm.getRawValue();
-    this.http.put('/api/brands/' + b.id, { name: v.name.trim(), country: v.country.trim() || null, description: v.description.trim() || null }).subscribe({
-      next: () => { this.brandEditing.set(null); this.loadBrands(); this.glasses.loadAll(); this.toast.show('Marque modifiée'); },
+    this.brandService.update(b.id, { name: v.name.trim(), country: v.country.trim() || null, description: v.description.trim() || null }).subscribe({
+      next: () => { this.brandEditing.set(null); this.glasses.loadAll(); this.toast.show('Marque modifiée'); }, // reload frames: they show the brand name
       error: e => this.toast.show(e?.status === 409 ? 'Cette marque existe déjà.' : 'Modification impossible.'),
     });
   }
   deleteBrand(b: Brand & { count: number }): void {
     if (b.count) { this.toast.show(`Impossible : ${b.count} monture${b.count > 1 ? 's' : ''} utilisent cette marque. Réaffectez-les d’abord.`); return; }
-    this.http.delete('/api/brands/' + b.id).subscribe({ next: () => { this.loadBrands(); this.toast.show('Marque supprimée'); }, error: e => this.toast.show(e?.status === 409 ? 'Impossible : des montures utilisent encore cette marque.' : 'Suppression impossible.') });
+    this.brandService.delete(b.id).subscribe({ next: () => { this.toast.show('Marque supprimée'); }, error: e => this.toast.show(e?.status === 409 ? 'Impossible : des montures utilisent encore cette marque.' : 'Suppression impossible.') });
   }
 }

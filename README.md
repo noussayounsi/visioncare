@@ -39,7 +39,7 @@ Définir `VISIONCARE_ADMIN_EMAIL` et `VISIONCARE_ADMIN_PASSWORD` dans `.env` ava
 Prérequis : Node.js 24.15 ou supérieur (Angular CLI 22), Java 21 et PostgreSQL.
 - Backend : `cd backend; .\mvnw.cmd spring-boot:run`
 - Frontend : `cd frontend; npm ci; npm start`
-Le proxy Angular redirige `/api` vers `http://localhost:8080`.
+Le proxy Angular redirige `/api` vers `http://localhost:8081` (le port 8080 est souvent pris par Oracle XML DB sous Windows) : lancer le backend avec `$env:SERVER_PORT=8081`.
 
 ## API principales
 | Méthode | Endpoint | Usage |

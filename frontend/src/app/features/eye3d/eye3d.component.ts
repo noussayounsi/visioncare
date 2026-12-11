@@ -1,6 +1,10 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, computed, inject, signal, viewChild } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { clamp, esc } from '../../shared/visual';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { clamp } from '../../shared/visual';
+import { choroidTexture, ciliaryTexture, irisTexture, nerveTexture, retinaTexture, scleraTexture } from './eye-textures';
 
 export interface EyePart { id: string; name: string; color: string; role: string; fact: string; quiz?: string | null; }
 
@@ -18,42 +22,50 @@ const PARTS: EyePart[] = [
   { id: 'optic_nerve', name: 'Nerf optique', color: '#E8D9A8', role: 'Câble de plus d\'un million de fibres qui transmet les signaux de la rétine vers le cerveau.', fact: 'Au point où il quitte l\'œil, il n\'y a pas de cellules sensibles : c\'est la tache aveugle.', quiz: 'Quelle structure relie l\'œil au cerveau ?' },
 ];
 
-// Canvas height, eye axis and baseline of the labels drawn under the eye. Taller than the model so the top
-// labels (Sclère) no longer sit on their layer.
-const H = 480, CY = 255, LY = H - 22;
-interface Layer { id: string; ax: number; ex: number; dy?: number; top?: number; bottom?: number; side?: 'b'; svg: string; g?: SVGGElement; lab?: SVGGElement | null; }
-const LAYERS: Layer[] = [ // drawn from back to front
-  { id: 'optic_nerve', ax: 705, ex: 1040, dy: 75, bottom: 18, side: 'b', svg: '<path d="M-42,-18 L42,-14 Q56,0 42,14 L-42,18 Q-56,0 -42,-18Z" fill="url(#gNerve)" stroke="#8a5420"/><path d="M-36,-6 H40 M-36,6 H40" stroke="#fff" stroke-opacity=".35"/>' },
-  { id: 'sclera', ax: 605, ex: 915, top: 175, svg: '<path d="M-10,-175 C140,-130 140,130 -10,175 C65,110 65,-110 -10,-175Z" fill="url(#gScl)" stroke="#9b8794"/>' },
-  { id: 'choroid', ax: 590, ex: 800, top: 165, svg: '<path d="M-10,-165 C125,-125 125,125 -10,165 C55,105 55,-105 -10,-165Z" fill="url(#gCho)" stroke="#3a0a12"/><g stroke="#ff9a8a" stroke-opacity=".4" fill="none"><path d="M10,-120 C60,-60 60,60 10,120"/><path d="M5,-80 C40,-30 40,30 5,80"/><path d="M30,-140 C75,-70 75,70 30,140"/><path d="M20,-30 C45,-10 45,10 20,30"/></g>' },
-  { id: 'retina', ax: 575, ex: 690, top: 155, svg: '<path d="M-10,-155 C110,-120 110,120 -10,155 C45,100 45,-100 -10,-155Z" fill="url(#gRet)" stroke="#b9500f"/><g stroke="#fff" stroke-opacity=".35" fill="none"><path d="M8,-90 C50,-40 50,40 8,90"/></g>' },
-  { id: 'vitreous', ax: 495, ex: 555, top: 165, svg: '<ellipse rx="85" ry="165" fill="url(#gVit)" stroke="#c4ccd1"/><ellipse cx="-20" cy="-30" rx="26" ry="70" fill="#fff" opacity=".35"/>' },
-  { id: 'ciliary', ax: 430, ex: 420, top: 133, svg: '<ellipse rx="30" ry="118" fill="none" stroke="#b3382e" stroke-width="30" stroke-dasharray="3 2"/><ellipse rx="30" ry="118" fill="none" stroke="#6e1712" stroke-width="30" stroke-dasharray="1 7" opacity=".55"/>' },
-  { id: 'lens', ax: 430, ex: 305, top: 100, svg: '<ellipse rx="26" ry="100" fill="url(#gLens)" stroke="#6f93ab"/><ellipse cx="-8" cy="-20" rx="7" ry="45" fill="#fff" opacity=".4"/>' },
-  { id: 'iris', ax: 402, ex: 200, top: 135, svg: '<ellipse rx="27" ry="135" fill="url(#gIris)" stroke="#12303f"/><ellipse rx="20" ry="96" fill="none" stroke="#d29a5c" stroke-width="24" stroke-dasharray="2 4" opacity=".5"/><ellipse class="pupil" rx="12" ry="55" fill="#080808"/>' },
-  { id: 'cornea', ax: 370, ex: 90, top: 135, svg: '<path d="M12,-135 C-62,-80 -62,80 12,135 C-4,60 -4,-60 12,-135Z" fill="url(#gCornea)" stroke="#7aa6b8"/><path d="M-26,-70 C-34,-30 -34,30 -26,70" stroke="#fff" stroke-width="3" fill="none" opacity=".8"/>' },
-];
-const TRAIL = ['cornea', 'pupil', 'lens', 'vitreous', 'retina', 'optic_nerve'];
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const DEFS = `<defs>
-  <linearGradient id="gCornea" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#bcd6df" stop-opacity=".45"/></linearGradient>
-  <radialGradient id="gIris"><stop offset="0" stop-color="#6b3b1f"/><stop offset=".5" stop-color="#3d7f99"/><stop offset="1" stop-color="#1e4a63"/></radialGradient>
-  <linearGradient id="gLens" x1="0" x2="1"><stop offset="0" stop-color="#e8b46c"/><stop offset=".55" stop-color="#9db8c9"/><stop offset="1" stop-color="#d6e6ee"/></linearGradient>
-  <radialGradient id="gVit"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#dfe6ea" stop-opacity=".6"/></radialGradient>
-  <linearGradient id="gRet" x1="0" x2="1"><stop offset="0" stop-color="#ffa54a"/><stop offset="1" stop-color="#e5651d"/></linearGradient>
-  <linearGradient id="gCho" x1="0" x2="1"><stop offset="0" stop-color="#9a2433"/><stop offset="1" stop-color="#4a0f18"/></linearGradient>
-  <linearGradient id="gScl" x1="0" x2="1"><stop offset="0" stop-color="#f7ecec"/><stop offset="1" stop-color="#b9a3b3"/></linearGradient>
-  <linearGradient id="gNerve" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8a24a"/><stop offset="1" stop-color="#9b5a22"/></linearGradient></defs>`;
 
 /**
- * Exploded view of the eye (model's eye3d): explode/assemble, layer selection, light trail, pupil reacting to light.
- * The SVG is built once and driven directly (requestAnimationFrame), as in the model, for smooth animation.
+ * One layer of the 3D model. The optical axis is X, the front of the eye at -X.
+ * x0 = position when assembled, k = extra X offset when fully exploded.
+ * mat = physical material settings (textures are painted at runtime, see eye-textures.ts).
+ * envelope = see-through layer (cornea, vitreous): a click goes to what lies behind it.
+ */
+interface Layer { id: string; x0: number; k: number; envelope?: boolean; make: () => THREE.BufferGeometry; mat: () => THREE.MeshPhysicalMaterialParameters; }
+// Shells (sclera, choroid, retina) start at thetaStart (front opening) and leave a quarter open toward the
+// camera (phi from PI to 2.5PI) so the inner structures stay visible.
+const shell = (r: number, thetaStart: number) =>
+  new THREE.SphereGeometry(r, 96, 64, Math.PI, 1.5 * Math.PI, thetaStart, Math.PI - thetaStart).rotateZ(Math.PI / 2);
+const wet = { clearcoat: 1, clearcoatRoughness: 0.08 }; // thin tear film / moist tissue
+const LAYERS: Layer[] = [
+  { id: 'cornea', x0: -0.47, k: -2.4, envelope: true, make: () => new THREE.SphereGeometry(0.62, 64, 32, 0, 2 * Math.PI, 0, 0.95).rotateZ(Math.PI / 2),
+    mat: () => ({ color: 0xeaf6fb, opacity: 0.18, roughness: 0, metalness: 0, ior: 1.376, specularIntensity: 1, ...wet, clearcoatRoughness: 0 }) },
+  { id: 'iris', x0: -0.78, k: -1.7, make: () => new THREE.RingGeometry(0.1, 0.46, 96).rotateY(Math.PI / 2), mat: () => ({ map: irisTexture(), roughness: 0.55, sheen: 0.4, sheenColor: 0x88aaaa }) },
+  { id: 'pupil', x0: -0.785, k: -1.7, make: () => new THREE.CircleGeometry(1, 64).rotateY(Math.PI / 2), mat: () => ({ color: 0x050505, roughness: 0.2, ...wet }) },
+  { id: 'lens', x0: -0.6, k: -1.0, make: () => new THREE.SphereGeometry(0.4, 64, 48).scale(0.42, 1, 1),
+    mat: () => ({ color: 0xf6e3a8, opacity: 0.72, roughness: 0.08, ior: 1.42, specularIntensity: 1, ...wet }) },
+  { id: 'ciliary', x0: -0.6, k: -0.4, make: () => new THREE.TorusGeometry(0.47, 0.07, 24, 128).rotateY(Math.PI / 2), mat: () => ({ map: ciliaryTexture(), roughness: 0.6, ...wet, clearcoat: 0.4 }) },
+  { id: 'vitreous', x0: 0.18, k: 0.3, envelope: true, make: () => new THREE.SphereGeometry(0.86, 64, 48).scale(0.85, 1, 1),
+    mat: () => ({ color: 0xdfeef2, opacity: 0.14, roughness: 0.05, specularIntensity: 0.8 }) },
+  { id: 'retina', x0: 0, k: 1.0, make: () => shell(0.93, 0.85), mat: () => ({ map: retinaTexture(), roughness: 0.45, ...wet, clearcoat: 0.6 }) },
+  { id: 'choroid', x0: 0, k: 1.6, make: () => shell(0.965, 0.7), mat: () => ({ map: choroidTexture(), roughness: 0.5, ...wet, clearcoat: 0.5 }) },
+  { id: 'sclera', x0: 0, k: 2.2, make: () => shell(1, 0.45), mat: () => ({ map: scleraTexture(), roughness: 0.35, ...wet }) },
+  { id: 'optic_nerve', x0: 1.35, k: 2.9, make: () => new THREE.CylinderGeometry(0.15, 0.18, 0.9, 48).rotateZ(Math.PI / 2), mat: () => ({ map: nerveTexture(), roughness: 0.6, ...wet, clearcoat: 0.3 }) },
+];
+const TRAIL = ['cornea', 'pupil', 'lens', 'vitreous', 'retina', 'optic_nerve'];
+const HOME = new THREE.Vector3(-2.9, 1.5, 2.9); // camera start: front-left, slightly above, sees the iris and the cut-away
+const NEAR = HOME.length(), FAR = 8; // camera distance when assembled / fully exploded
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/**
+ * Real 3D eye (Three.js): rotate (drag / arrows), zoom (wheel / + -), explode/assemble the layers,
+ * select a structure (click or list), follow the light, pupil reacting to light.
  */
 @Component({
   selector: 'app-eye3d',
   template: `
-  <div class="wrap page"><div class="page-head"><p class="eyebrow">Anatomie interactive</p><h1 style="font-size:2.8rem">L’œil, couche par couche.</h1><p>Éclatez le modèle, cliquez une couche, ou suivez le trajet de la lumière. Glissez sur l’image pour l’incliner.</p></div>
-  <div class="eye-layout"><div><div class="xstage"><div class="xwrap" #xw></div></div>
+  <div class="wrap page"><div class="page-head"><p class="eyebrow">Anatomie interactive</p><h1 style="font-size:2.8rem">L’œil, couche par couche.</h1><p>Faites tourner l’œil en 3D (glisser ou flèches), zoomez (molette ou + / −), éclatez le modèle, cliquez une couche ou suivez le trajet de la lumière. Double-clic pour recentrer.</p></div>
+  <div class="eye-layout"><div><div class="xstage"><div class="xwrap" #xw tabindex="0" role="img" aria-label="Modèle 3D de l’œil : cornée, iris, pupille, cristallin, corps ciliaire, humeur vitrée, rétine, choroïde, sclère et nerf optique. Flèches pour tourner, plus et moins pour zoomer." (keydown)="onKey($event)" (dblclick)="resetView()">
+      @if (noWebgl()) { <p class="muted" style="padding:24px">Votre navigateur ne prend pas en charge WebGL : le modèle 3D ne peut pas s’afficher. La liste des structures reste disponible.</p> }
+    </div></div>
     <div class="eye-tools"><button class="btn" type="button" style="min-width:9.5em" (click)="toggleExplode()">{{ exploded() ? 'Assembler' : 'Éclater' }}</button>
       <label>Éclatement <input type="range" min="0" max="100" [value]="explode()" aria-label="Degré d’éclatement des couches" (input)="onExplode($event)"></label>
       <label>Lumière <input type="range" min="0" max="100" value="30" aria-label="Intensité de la lumière : la pupille se contracte" (input)="setPupil(+$any($event.target).value / 100)"></label>
@@ -73,83 +85,130 @@ export class Eye3DComponent implements AfterViewInit, OnDestroy {
   readonly explode = signal(0);
   readonly exploded = computed(() => this.explode() > 50);
   readonly trailing = signal(false);
+  readonly noWebgl = signal(false);
   private readonly xw = viewChild.required<ElementRef<HTMLElement>>('xw');
   private readonly reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  private svg!: SVGSVGElement; private pupil!: SVGEllipseElement; private plab!: SVGGElement;
-  private T = 0; private anim = 0; private trailTm: ReturnType<typeof setTimeout>[] = []; private t0?: ReturnType<typeof setTimeout>;
-  private moved = 0; private dragX = 0; private dragging = false; private ry = 0;
+
+  private renderer?: THREE.WebGLRenderer; private camera!: THREE.PerspectiveCamera; private controls!: OrbitControls;
+  private scene = new THREE.Scene(); private model = new THREE.Group(); private sun!: THREE.DirectionalLight;
+  private meshes: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>[] = [];
+  private photon = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffe27a }));
+  private photonTarget = -4.5; private resize?: ResizeObserver; private down = { x: 0, y: 0 };
+  private T = 0; private anim = 0; private frame = 0; private trailTm: ReturnType<typeof setTimeout>[] = []; private t0?: ReturnType<typeof setTimeout>;
 
   constructor() {
     inject(HttpClient).get<EyePart[]>('/api/eye-parts').subscribe({ next: v => { if (v.length) this.parts.set(v); }, error: () => undefined });
   }
 
   ngAfterViewInit(): void {
-    const byId = Object.fromEntries(PARTS.map(p => [p.id, p]));
-    const sorted = LAYERS.slice().sort((a, b) => a.ex - b.ex);
-    const labelOf = (l: Layer, i: number) => {
-      const y = l.side === 'b' ? LY : (i % 2 ? 58 : 30);
-      const y2 = l.side === 'b' ? CY + (l.dy || 0) + l.bottom! + 4 : CY - l.top! - 4;
-      const y1 = l.side === 'b' ? y - 16 : y + 8;
-      return `<g class="lab" data-id="${l.id}" style="cursor:pointer"><line x1="0" x2="0" y1="${y1}" y2="${y2}" stroke="#102A43" stroke-opacity=".55"/><circle cx="0" cy="${y2}" r="3" fill="#102A43"/><text x="0" y="${y}" text-anchor="middle">${esc(byId[l.id].name)}</text></g>`;
-    };
-    const xw = this.xw().nativeElement;
-    xw.innerHTML = `<svg viewBox="0 0 1120 ${H}" role="img" aria-label="Vue éclatée des couches de l’œil : cornée, iris, cristallin, corps ciliaire, humeur vitrée, rétine, choroïde, sclère et nerf optique">${DEFS}
-      ${LAYERS.map(l => `<g class="layer" data-id="${l.id}" tabindex="0" role="button" aria-label="${esc(byId[l.id].name)}">${l.svg}</g>`).join('')}
-      ${sorted.map(labelOf).join('')}
-      <g class="lab" data-id="pupil" style="cursor:pointer" id="plab"><line x1="0" x2="0" y1="${LY - 16}" y2="${CY + 30}" stroke="#102A43" stroke-opacity=".55"/><circle cx="0" cy="${CY + 30}" r="3" fill="#102A43"/><text x="0" y="${LY}" text-anchor="middle">Pupille</text></g></svg>`;
-    this.svg = xw.querySelector('svg')!;
-    LAYERS.forEach(l => { l.g = this.svg.querySelector(`.layer[data-id="${l.id}"]`) as SVGGElement; l.lab = this.svg.querySelector(`.lab[data-id="${l.id}"]`); });
-    this.pupil = this.svg.querySelector('.pupil') as SVGEllipseElement;
-    this.plab = this.svg.querySelector('#plab') as SVGGElement;
+    const host = this.xw().nativeElement;
+    try { this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch { this.noWebgl.set(true); return; }
+    const r = this.renderer;
+    r.setPixelRatio(Math.min(devicePixelRatio, 2));
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; // film-like contrast instead of flat CG colours
+    const pmrem = new THREE.PMREMGenerator(r);
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; // soft studio reflections on the wet surfaces
+    pmrem.dispose();
+    host.appendChild(r.domElement);
 
-    this.svg.addEventListener('click', e => {
-      if (this.moved > 5) return;
-      const el = (e.target as Element).closest('.layer, .lab') as SVGGElement | null;
-      this.stopTrail(); if (el) this.show(el.dataset['id']!); else this.clear();
-    });
-    this.svg.addEventListener('keydown', e => {
-      const t = e.target as Element;
-      if ((e.key === 'Enter' || e.key === ' ') && t.matches('.layer')) { e.preventDefault(); this.stopTrail(); this.show((t as SVGGElement).dataset['id']!); }
-    });
-    xw.addEventListener('pointerdown', e => { this.dragging = true; this.moved = 0; this.dragX = e.clientX; });
-    window.addEventListener('pointermove', this.onMove); window.addEventListener('pointerup', this.onUp);
-    xw.addEventListener('dblclick', () => { this.ry = 0; this.svg.style.setProperty('--ry', '0deg'); });
+    this.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+    this.camera.position.copy(HOME);
+    this.controls = new OrbitControls(this.camera, r.domElement);
+    Object.assign(this.controls, { enableDamping: true, enablePan: false, minDistance: 2.5, maxDistance: 14, autoRotate: !this.reduced, autoRotateSpeed: 0.8 });
+    this.controls.addEventListener('start', () => this.controls.autoRotate = false); // stop the intro spin once the user takes over
+
+    this.scene.add(new THREE.HemisphereLight(0xfff4e8, 0x6d7f78, 0.5));
+    this.sun = new THREE.DirectionalLight(0xfff1e0, 1.6); this.sun.position.set(-4, 5, 6); this.scene.add(this.sun);
+    const rim = new THREE.DirectionalLight(0xcfe6ff, 0.9); rim.position.set(5, 1, -4); this.scene.add(rim);
+
+    for (const l of LAYERS) {
+      const p = l.mat(), base = p.opacity ?? 1;
+      const mat = new THREE.MeshPhysicalMaterial({ side: THREE.DoubleSide, ...p, transparent: base < 1, depthWrite: base === 1 });
+      const m = new THREE.Mesh(l.make(), mat);
+      m.userData = { id: l.id, base, envelope: !!l.envelope }; m.position.x = l.x0; if (base < 1) m.renderOrder = 1;
+      this.meshes.push(m); this.model.add(m);
+    }
+    this.photon.add(new THREE.PointLight(0xffe27a, 3, 1.6)); this.photon.visible = false;
+    this.scene.add(this.model, this.photon);
+
+    r.domElement.addEventListener('pointerdown', this.onDown); r.domElement.addEventListener('pointerup', this.onUp);
+    this.resize = new ResizeObserver(() => this.fit()); this.resize.observe(host); this.fit();
 
     this.setPupil(.3); this.layout(0);
-    this.t0 = setTimeout(() => this.animateTo(1), this.reduced ? 0 : 350);
+    const loop = () => { this.frame = requestAnimationFrame(loop); this.tick(); };
+    loop();
+    this.t0 = setTimeout(() => this.animateTo(1), this.reduced ? 0 : 900);
   }
   ngOnDestroy(): void {
-    cancelAnimationFrame(this.anim); clearTimeout(this.t0); this.stopTrail();
-    window.removeEventListener('pointermove', this.onMove); window.removeEventListener('pointerup', this.onUp);
+    cancelAnimationFrame(this.anim); cancelAnimationFrame(this.frame); clearTimeout(this.t0); this.stopTrail();
+    this.resize?.disconnect(); this.controls?.dispose();
+    this.scene.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); (o.material as THREE.MeshStandardMaterial).map?.dispose(); (o.material as THREE.Material).dispose(); } });
+    this.scene.environment?.dispose();
+    this.renderer?.dispose(); this.renderer?.domElement.remove();
   }
 
-  setPupil(v: number): void { const ry = 30 + (1 - v) * 45; this.pupil.setAttribute('ry', String(ry)); this.pupil.setAttribute('rx', String(7 + (1 - v) * 9)); }
+  setPupil(v: number): void {
+    this.meshes.find(m => m.userData['id'] === 'pupil')?.scale.setScalar(0.12 + (1 - v) * 0.2); // more light, smaller pupil
+    if (this.sun) this.sun.intensity = 0.8 + v * 2;
+  }
   toggleExplode(): void { this.animateTo(this.T > .5 ? 0 : 1); }
   onExplode(e: Event): void { cancelAnimationFrame(this.anim); this.layout(+(e.target as HTMLInputElement).value / 100); }
 
-  show(id: string): void {
-    this.sel.set(id); const lid = id === 'pupil' ? 'iris' : id;
-    this.svg.classList.add('has-sel');
-    LAYERS.forEach(l => { l.g!.classList.toggle('sel', l.id === lid); l.lab?.classList.toggle('sel', l.id === id); });
-    this.plab.classList.toggle('sel', id === 'pupil');
-  }
-  stopTrail(): void { this.trailTm.forEach(clearTimeout); this.trailTm = []; this.trailing.set(false); }
+  show(id: string): void { this.sel.set(id); this.highlight(); this.photonTarget = this.xOf(id); }
+  stopTrail(): void { this.trailTm.forEach(clearTimeout); this.trailTm = []; this.trailing.set(false); this.photon.visible = false; }
   trail(): void {
     if (this.trailTm.length) { this.stopTrail(); return; }
     if (this.T < .9) this.animateTo(1);
-    this.trailing.set(true);
-    TRAIL.forEach((id, i) => this.trailTm.push(setTimeout(() => { this.show(id); if (i === TRAIL.length - 1) this.stopTrail(); }, 300 + i * 2300)));
+    this.trailing.set(true); this.photon.position.set(-4.5, 0, 0); this.photon.visible = true;
+    TRAIL.forEach((id, i) => this.trailTm.push(setTimeout(() => { this.show(id); if (i === TRAIL.length - 1) this.trailTm.push(setTimeout(() => this.stopTrail(), 1500)); }, 300 + i * 2300)));
   }
 
-  private clear(): void {
-    this.sel.set(null); this.svg.classList.remove('has-sel');
-    LAYERS.forEach(l => { l.g!.classList.remove('sel'); l.lab?.classList.remove('sel'); }); this.plab.classList.remove('sel');
+  onKey(e: KeyboardEvent): void {
+    const step = 0.15, zoom = { '+': 0.9, '=': 0.9, '-': 1.1 }[e.key];
+    if (e.key === 'ArrowLeft') this.model.rotation.y -= step;
+    else if (e.key === 'ArrowRight') this.model.rotation.y += step;
+    else if (e.key === 'ArrowUp') this.model.rotation.x -= step;
+    else if (e.key === 'ArrowDown') this.model.rotation.x += step;
+    else if (zoom && this.renderer) { const d = clamp(this.camera.position.length() * zoom, 2.5, 14); this.camera.position.setLength(d); }
+    else return;
+    e.preventDefault(); if (this.controls) this.controls.autoRotate = false;
   }
+  resetView(): void {
+    if (!this.renderer) return;
+    this.camera.position.copy(HOME).setLength(lerp(NEAR, FAR, this.T)); this.controls.target.set(0, 0, 0); this.model.rotation.set(0, 0, 0); this.controls.update();
+  }
+
+  private tick(): void {
+    this.controls.update();
+    if (this.photon.visible) this.photon.position.x = lerp(this.photon.position.x, this.photonTarget, this.reduced ? 1 : 0.06);
+    this.renderer!.render(this.scene, this.camera);
+  }
+  private fit(): void {
+    const el = this.xw().nativeElement, w = el.clientWidth, h = el.clientHeight;
+    if (!w || !h) return;
+    this.renderer!.setSize(w, h); this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
+  }
+  /** World X of a structure along the optical axis, used as the light's next stop. */
+  private xOf(id: string): number {
+    const m = this.meshes.find(x => x.userData['id'] === id);
+    return m ? m.position.x + this.model.position.x : 0;
+  }
+  private highlight(): void {
+    const sel = this.sel();
+    for (const m of this.meshes) {
+      const id = m.userData['id'], base = m.userData['base'] as number, mat = m.material;
+      const on = !sel || id === sel || (sel === 'pupil' && id === 'iris');
+      mat.opacity = on ? base : base * 0.15;
+      mat.transparent = mat.opacity < 1; mat.depthWrite = mat.opacity === 1; mat.needsUpdate = true;
+      mat.emissive.set(sel && on ? 0x20b8c5 : 0x000000); mat.emissiveIntensity = 0.35;
+    }
+  }
+  private clear(): void { this.sel.set(null); this.highlight(); }
   private layout(t: number): void {
-    this.T = t; const op = String(clamp((t - .45) / .45, 0, 1));
-    const iris = LAYERS.find(l => l.id === 'iris')!;
-    LAYERS.forEach(l => { const x = lerp(l.ax, l.ex, t); l.g!.setAttribute('transform', `translate(${x} ${CY + (l.dy || 0)})`); if (l.lab) { l.lab.setAttribute('transform', `translate(${x} 0)`); l.lab.style.opacity = op; } });
-    this.plab.setAttribute('transform', `translate(${lerp(iris.ax, iris.ex, t)} 0)`); this.plab.style.opacity = op;
+    this.T = t;
+    LAYERS.forEach((l, i) => this.meshes[i] && (this.meshes[i].position.x = l.x0 + l.k * t));
+    this.model.position.x = -t * 0.25; // keep the exploded row centred
+    this.camera?.position.setLength(lerp(NEAR, FAR, t)); // pull back so the exploded row fits in the frame
     this.explode.set(Math.round(t * 100));
   }
   private animateTo(target: number): void {
@@ -162,10 +221,19 @@ export class Eye3DComponent implements AfterViewInit, OnDestroy {
     };
     this.anim = requestAnimationFrame(step);
   }
-  private onMove = (e: PointerEvent): void => {
-    if (!this.dragging) return;
-    const dx = e.clientX - this.dragX; this.dragX = e.clientX; this.moved += Math.abs(dx);
-    this.ry = clamp(this.ry + dx * .15, -22, 22); this.svg.style.setProperty('--ry', this.ry + 'deg');
+  private onDown = (e: PointerEvent): void => { this.down = { x: e.clientX, y: e.clientY }; };
+  /** A click (not a drag) picks the nearest structure under the pointer with a raycaster. */
+  private onUp = (e: PointerEvent): void => {
+    if (Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y) > 5) return;
+    const rect = this.renderer!.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    const ray = new THREE.Raycaster(); ray.setFromCamera(ndc, this.camera);
+    // Skip faded layers so a click reaches what is actually visible.
+    const op = (h: THREE.Intersection) => (h.object as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>).material.opacity;
+    const hits = ray.intersectObjects(this.meshes, false).filter(h => op(h) >= h.object.userData['base']);
+    // See-through envelopes (cornea, vitreous) only win when nothing more solid lies behind them.
+    const hit = hits.find(h => !h.object.userData['envelope']) ?? hits[0];
+    this.stopTrail();
+    if (hit) this.show(hit.object.userData['id']); else this.clear();
   };
-  private onUp = (): void => { this.dragging = false; };
 }

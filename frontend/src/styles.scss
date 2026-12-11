@@ -304,17 +304,13 @@ td.best { background: var(--vc-success-50); font-weight: 700; } td.same { color:
 }
 /* ---------- Œil éclaté ---------- */
 .xstage { background: radial-gradient(circle at 50% 25%, #fff, var(--vc-ice)); border: 1px solid var(--vc-line); border-radius: var(--vc-r-card); padding: 14px 8px 6px; overflow: hidden; }
-.xwrap { perspective: 1400px; overflow-x: auto; cursor: grab; touch-action: pan-y; }
+.xwrap { position: relative; aspect-ratio: 16 / 9; min-height: 320px; cursor: grab; touch-action: none; border-radius: 12px; }
 .xwrap:active { cursor: grabbing; }
-.xwrap svg { display: block; min-width: 760px; width: 100%; height: auto; transform: rotateY(var(--ry, 0deg)); transition: transform .15s linear; }
-.layer { cursor: pointer; transition: opacity .25s, filter .25s; outline: none; }
-.layer:focus-visible { filter: drop-shadow(0 0 6px var(--vc-navy)); }
-.has-sel .layer:not(.sel) { opacity: .28; }
-.layer.sel { filter: drop-shadow(0 0 10px rgba(32,184,197,.95)); }
-.lab text { font: 500 19px var(--vc-font-ui); fill: var(--vc-navy); }
-.lab.sel text { fill: var(--vc-teal-700); font-weight: 700; }
+.xwrap:focus-visible { outline: 3px solid var(--vc-navy); outline-offset: 2px; }
+.xwrap canvas { display: block; width: 100%; height: 100%; }
 /* ---------- Cartes : pastilles de couleur ---------- */
 .sw { display: flex; gap: 8px; margin-top: 6px; }
 .sw button { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--vc-line); cursor: pointer; padding: 0; transition: transform .14s; }
 .sw button:hover { transform: scale(1.15); } .sw button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--vc-navy); }
 .gcard .pic svg { transition: transform .35s var(--vc-ease); } .gcard:hover .pic svg { transform: rotate(-3deg) scale(1.06); }
+

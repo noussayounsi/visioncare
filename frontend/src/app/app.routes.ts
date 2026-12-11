@@ -4,7 +4,6 @@ import { CatalogComponent } from './features/catalog/catalog.component';
 import { GlassDetailComponent } from './features/catalog/glass-detail.component';
 import { RecommendationComponent } from './features/recommendation/recommendation.component';
 import { DashboardComponent } from './features/dashboard/dashboard.component';
-import { Eye3DComponent } from './features/eye3d/eye3d.component';
 import { TestsComponent } from './features/tests/tests.component';
 import { LoginComponent } from './features/login/login.component';
 import { ProfileComponent } from './features/profile/profile.component';
@@ -14,7 +13,8 @@ import { authGuard, adminGuard } from './core/guards/auth.guard';
 export const routes: Routes = [
   { path: '', component: HomeComponent, title: 'Accueil · VisionCare' },
   { path: 'tableau-de-bord', canActivate: [authGuard], component: DashboardComponent, title: 'Tableau de bord · VisionCare' },
-  { path: 'oeil-3d', component: Eye3DComponent, title: 'Œil en 3D · VisionCare' },
+  { path: 'oeil-3d', loadComponent: () => import('./features/eye3d/eye3d.component').then(m => m.Eye3DComponent), // lazy: keeps Three.js out of the initial bundle
+    title: 'Œil en 3D · VisionCare' },
   { path: 'tests', canActivate: [authGuard], component: TestsComponent, title: 'Tests visuels · VisionCare' },
   { path: 'catalogue', component: CatalogComponent, title: 'Catalogue · VisionCare' },
   { path: 'catalogue/:id', component: GlassDetailComponent, title: 'Détail des lunettes · VisionCare' },
